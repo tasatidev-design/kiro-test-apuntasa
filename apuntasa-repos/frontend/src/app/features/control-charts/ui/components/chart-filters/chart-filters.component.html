@@ -1,0 +1,82 @@
+<section
+  class="card filters"
+  [class.open]="sheetOpen()"
+  aria-labelledby="filters-title"
+  [attr.role]="sheetOpen() ? 'dialog' : null"
+  [attr.aria-modal]="sheetOpen() ? 'true' : null"
+>
+  <button class="sheet-close" type="button" aria-label="Cerrar filtros" (click)="closeSheet.emit()">
+    ×
+  </button>
+  <div class="card-head">
+    <div>
+      <h2 class="card-title" id="filters-title">Filtros</h2>
+      <p class="card-sub">El Tipo de Formulario determina qué variables numéricas se recuperan.</p>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="filter-grid">
+      <app-select-field
+        label="Negocio"
+        [options]="businesses()"
+        [value]="filters().businessId"
+        (valueChange)="change('businessId', $event)"
+      />
+      <app-select-field
+        label="Sede"
+        [options]="sites()"
+        [value]="filters().siteId"
+        (valueChange)="change('siteId', $event)"
+      />
+      <app-select-field
+        label="Categoría"
+        [options]="categories()"
+        [value]="filters().categoryId"
+        (valueChange)="change('categoryId', $event)"
+      />
+      <app-select-field
+        label="Proceso"
+        [options]="processes()"
+        [value]="filters().processId"
+        (valueChange)="change('processId', $event)"
+      />
+      <app-select-field
+        label="Equipo"
+        [options]="equipment()"
+        [value]="filters().equipmentId"
+        (valueChange)="change('equipmentId', $event)"
+      />
+      <app-select-field
+        label="Tipo de Formulario"
+        [options]="formTypes()"
+        [value]="filters().formTypeId"
+        (valueChange)="change('formTypeId', $event)"
+      />
+      <app-date-field
+        label="Fecha Desde"
+        [value]="filters().dateFrom"
+        [invalid]="!!periodError()"
+        (valueChange)="change('dateFrom', $event)"
+      />
+      <app-date-field
+        label="Fecha Hasta"
+        [value]="filters().dateTo"
+        [invalid]="!!periodError()"
+        (valueChange)="change('dateTo', $event)"
+      />
+    </div>
+
+    @if (periodError(); as error) {
+      <p class="field-error" role="alert">{{ error }}</p>
+    }
+
+    <div class="mobile-actions">
+      <button class="btn btn-secondary" type="button" (click)="reset.emit()">
+        Limpiar filtros
+      </button>
+      <button class="btn btn-primary" type="button" (click)="generate.emit()">
+        Generar gráficos
+      </button>
+    </div>
+  </div>
+</section>

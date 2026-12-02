@@ -1,0 +1,32 @@
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nova-deep);
+}
+.field select,
+.field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--nova-border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--nova-text);
+  font-size: 12px;
+}
+.field select:disabled,
+.field input:disabled {
+  background: #f3f3f8;
+  color: #737780;
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+@media (max-width: 899px) {
+  .field select,
+  .field input {
+    min-height: 44px;
+  }
+}

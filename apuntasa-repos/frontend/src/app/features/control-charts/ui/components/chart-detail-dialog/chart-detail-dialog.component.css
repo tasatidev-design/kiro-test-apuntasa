@@ -1,0 +1,120 @@
+:host {
+  display: contents;
+}
+.detail-dialog {
+  width: min(1100px, 96vw);
+  max-width: none;
+  max-height: 90vh;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--nova-text);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.24);
+  overflow: auto;
+}
+.detail-dialog::backdrop {
+  background: rgba(13, 30, 47, 0.52);
+}
+.modal-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e7eaee;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary-container);
+}
+.modal-sub {
+  margin: 3px 0 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+.modal-body {
+  padding: 16px;
+}
+.modal-chart {
+  height: 430px;
+}
+.state {
+  margin: 0;
+  padding: 24px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.notice {
+  margin: 8px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.detail-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 8px;
+}
+.detail-page-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.detail-page-size label {
+  font-weight: 600;
+}
+.detail-page-size select {
+  height: 32px;
+  min-width: 72px;
+  padding: 0 24px 0 8px;
+  border: 1px solid var(--nova-border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--nova-text);
+}
+.detail-table-count {
+  font-size: 11px;
+  color: #5f6368;
+}
+.detail-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.detail-pagination .btn {
+  min-height: 30px;
+  padding: 5px 10px;
+}
+@media (max-width: 700px) {
+  .detail-table-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .detail-pagination {
+    justify-content: center;
+  }
+  .modal-chart {
+    height: 320px;
+  }
+}
+@media (max-width: 599px) {
+  .detail-dialog {
+    width: calc(100vw - 24px);
+    max-height: 90dvh;
+  }
+}

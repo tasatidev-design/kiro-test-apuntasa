@@ -1,0 +1,227 @@
+.master-app {
+  min-height: 100vh;
+  background: var(--nova-bg);
+}
+.master-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--nova-sidebar);
+  background: var(--nova-brand);
+  color: #fff;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.master-brand {
+  min-height: 96px;
+  padding: 18px 16px 14px;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+.master-brand-mark {
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.08);
+}
+.master-brand-title {
+  font-size: 24px;
+  font-weight: 800;
+}
+.master-brand-sub {
+  font-size: 10px;
+  color: #d8e7fa;
+  margin-top: 2px;
+}
+.master-nav {
+  display: grid;
+  gap: 4px;
+  padding: 12px 10px;
+}
+.master-nav-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #bdd4ea;
+  padding: 10px 8px 5px;
+}
+.master-nav-item {
+  min-height: 48px;
+  border-left: 4px solid transparent;
+  border-radius: 4px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 11px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.master-nav-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.master-nav-item.active {
+  background: rgba(0, 0, 0, 0.13);
+  border-left-color: var(--nova-green);
+  font-weight: 800;
+}
+.master-nav-item:focus-visible,
+.master-menu:focus-visible,
+.master-sidebar-close:focus-visible {
+  outline-color: #fff;
+}
+.master-sidebar-footer {
+  margin-top: auto;
+  padding: 15px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 11px;
+  color: #cbdff2;
+}
+.master-main {
+  margin-left: var(--nova-sidebar);
+  min-height: 100vh;
+  min-width: 0;
+}
+.master-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  height: 68px;
+  background: var(--nova-brand);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  box-shadow: 0 1px 6px rgba(0, 20, 45, 0.17);
+}
+.master-top-brand {
+  font-size: 17px;
+  font-weight: 800;
+}
+.master-current {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.86;
+  margin-left: 8px;
+}
+.master-user {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.master-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--nova-brand);
+  font-weight: 800;
+}
+.master-host {
+  display: block;
+  min-height: calc(100vh - 68px);
+  position: relative;
+}
+.master-menu,
+.master-sidebar-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 4px;
+  padding: 0;
+}
+.master-menu {
+  width: 44px;
+  height: 44px;
+}
+.master-menu svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.master-sidebar-close {
+  width: 42px;
+  height: 42px;
+  margin: 8px 10px 0 auto;
+  font-size: 26px;
+  line-height: 1;
+}
+.master-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(0, 18, 39, 0.52);
+}
+
+@media (max-width: 1199px) and (min-width: 900px) {
+  :host {
+    --nova-sidebar: 240px;
+  }
+  .master-topbar {
+    padding: 0 20px;
+  }
+}
+@media (max-width: 899px) {
+  .master-main {
+    margin-left: 0;
+  }
+  .master-sidebar {
+    width: min(312px, 86vw);
+    transform: translateX(-104%);
+    visibility: hidden;
+    transition:
+      transform 0.18s ease,
+      visibility 0s 0.18s;
+    z-index: 110;
+  }
+  .master-sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .master-menu,
+  .master-sidebar-close {
+    display: inline-flex;
+  }
+  .master-topbar {
+    height: 64px;
+    padding: 0 16px;
+  }
+  .master-host {
+    min-height: calc(100vh - 64px);
+  }
+  .master-current {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .master-top-brand {
+    font-size: 16px;
+  }
+  .master-user span {
+    display: none;
+  }
+  .master-avatar {
+    width: 40px;
+    height: 40px;
+  }
+}

@@ -1,0 +1,61 @@
+@let g = geometry();
+<svg
+  class="plot"
+  role="img"
+  [attr.aria-label]="label()"
+  [attr.viewBox]="'0 0 ' + g.width + ' ' + g.height"
+  [attr.width]="g.width"
+  [attr.height]="g.height"
+>
+  @for (line of g.grid; track $index) {
+    <line
+      class="grid"
+      [attr.x1]="g.left"
+      [attr.x2]="g.right"
+      [attr.y1]="line.y"
+      [attr.y2]="line.y"
+    />
+    <text class="axis" text-anchor="end" [attr.x]="g.left - 6" [attr.y]="line.y + 3">
+      {{ line.text }}
+    </text>
+  }
+
+  @for (limit of g.limits; track limit.key) {
+    <line
+      class="limit"
+      [class]="'limit limit-' + limit.kind"
+      [attr.x1]="g.left"
+      [attr.x2]="g.right"
+      [attr.y1]="limit.y"
+      [attr.y2]="limit.y"
+    />
+    <text
+      [class]="'limit-label limit-' + limit.kind"
+      text-anchor="end"
+      [attr.x]="g.right - 3"
+      [attr.y]="limit.labelY"
+    >
+      {{ limit.text }}
+    </text>
+  }
+
+  @if (g.points.length > 1) {
+    <path class="series" [attr.d]="g.path" />
+  }
+  @for (point of g.points; track $index) {
+    <circle class="point" [attr.cx]="point.x" [attr.cy]="point.y" r="3.6">
+      <title>{{ point.tooltip }}</title>
+    </circle>
+    @if (point.text) {
+      <text class="point-label" text-anchor="middle" [attr.x]="point.x" [attr.y]="point.y - 8">
+        {{ point.text }}
+      </text>
+    }
+  }
+
+  @for (tick of g.ticks; track $index) {
+    <text class="axis" text-anchor="middle" [attr.x]="tick.x" [attr.y]="g.height - 15">
+      {{ tick.text }}
+    </text>
+  }
+</svg>

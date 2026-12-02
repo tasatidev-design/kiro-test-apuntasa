@@ -1,0 +1,39 @@
+<section class="card graph-card" [attr.aria-label]="chart().name">
+  <div class="card-head">
+    <div>
+      <h2 class="graph-name">{{ chart().name }}</h2>
+      <div class="graph-meta">{{ meta() }}</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <app-metric-list [items]="metrics()" />
+
+    @if (isEmpty()) {
+      <p class="empty" role="status">{{ chart().notice }}</p>
+    } @else {
+      <div class="chart-wrap">
+        <app-control-chart-plot
+          [points]="chart().points"
+          [summary]="chart().summary"
+          [unit]="chart().unit"
+          [height]="275"
+          [label]="plotLabel()"
+        />
+      </div>
+      @if (chart().notice; as notice) {
+        <p class="notice" role="status">{{ notice }}</p>
+      }
+      @if (chart().omitted > 0) {
+        <p class="notice" role="status">
+          Se omitieron {{ chart().omitted }} puntos por el límite de 1 000 visibles.
+        </p>
+      }
+    }
+  </div>
+  <div class="card-footer">
+    <span class="small">Bandas recalculadas para esta variable.</span>
+    <button class="btn btn-secondary" type="button" (click)="detail.emit(chart().id)">
+      Ver detalle
+    </button>
+  </div>
+</section>

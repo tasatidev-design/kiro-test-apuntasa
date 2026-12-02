@@ -1,0 +1,128 @@
+<dialog
+  #dialog
+  class="detail-dialog"
+  aria-labelledby="detail-title"
+  (cancel)="onCancel($event)"
+  (click)="onBackdropClick($event)"
+>
+  @if (state().status !== 'closed') {
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="detail-title">{{ title() }}</h2>
+          @if (subtitle()) {
+            <p class="modal-sub">{{ subtitle() }}</p>
+          }
+        </div>
+        <button class="btn btn-secondary" type="button" (click)="requestClose()">Cerrar</button>
+      </div>
+
+      <div class="modal-body">
+        @switch (state().status) {
+          @case ('loading') {
+            <p class="state" role="status">Cargando detalle…</p>
+          }
+          @case ('error') {
+            <app-alert-message
+              kind="error"
+              [message]="detailFailed"
+              [retryable]="true"
+              (retry)="retryDetail()"
+            />
+          }
+          @case ('ready') {
+            @if (chart(); as c) {
+              <app-metric-list [items]="metrics()" [columns]="5" />
+
+              @if (c.notice; as notice) {
+                <p class="notice" role="status">{{ notice }}</p>
+              }
+              @if (c.summary.status !== 'empty') {
+                <div class="modal-chart">
+                  <app-control-chart-plot
+                    [points]="c.points"
+                    [summary]="c.summary"
+                    [unit]="c.unit"
+                    [height]="430"
+                    [label]="'Gráfico de control ampliado de ' + c.name"
+                  />
+                </div>
+              }
+              @if (c.omitted > 0) {
+                <p class="notice" role="status">
+                  Se omitieron {{ c.omitted }} puntos por el límite de 1 000 visibles.
+                </p>
+              }
+
+              <div class="detail-table-toolbar">
+                <div class="detail-page-size">
+                  <label for="detail-page-size">Mostrar</label>
+                  <select id="detail-page-size" (change)="changePageSize($event)">
+                    @for (option of pageSizeOptions; track option.value) {
+                      <option [value]="option.value" [selected]="option.value === '10'">
+                        {{ option.label }}
+                      </option>
+                    }
+                  </select>
+                  <span>registros</span>
+                </div>
+                <div class="detail-table-count" aria-live="polite">{{ countText() }}</div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <caption class="sr-only">
+                    Registros de origen de
+                    {{
+                      c.name
+                    }}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Fecha</th>
+                      <th scope="col">Hora</th>
+                      <th scope="col">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of rows(); track $index) {
+                      <tr>
+                        <td>{{ row.date }}</td>
+                        <td>{{ row.time }}</td>
+                        <td>{{ row.value }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="3">Sin registros.</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="detail-pagination">
+                <button
+                  class="btn btn-secondary"
+                  type="button"
+                  [disabled]="slice().page <= 1"
+                  (click)="previous()"
+                >
+                  Anterior
+                </button>
+                <span class="small">Página {{ slice().page }} de {{ slice().pages }}</span>
+                <button
+                  class="btn btn-secondary"
+                  type="button"
+                  [disabled]="slice().page >= slice().pages"
+                  (click)="next()"
+                >
+                  Siguiente
+                </button>
+              </div>
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+</dialog>

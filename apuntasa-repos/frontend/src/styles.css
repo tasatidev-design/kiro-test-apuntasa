@@ -1,0 +1,234 @@
+/* Tokens de diseño y base global. Fuente: NOVA_APUNTASA_HTML36 (nova-master-style y tokens de vistas). */
+:root {
+  /* Shell */
+  --nova-brand: #184a7d;
+  --nova-deep: #001e3b;
+  --nova-green: #76a040;
+  --nova-bg: #f9f9fd;
+  --nova-surface: #fff;
+  --nova-border: #c2c6d1;
+  --nova-soft: #e8e8ec;
+  --nova-text: #1a1c1f;
+  --nova-muted: #42474f;
+  --nova-sidebar: 272px;
+  --nova-font: 'ITC Avant Garde Gothic Std', 'Century Gothic', 'Trebuchet MS', Arial, sans-serif;
+
+  /* Vistas */
+  --bg: #f9f9fd;
+  --surface: #fff;
+  --text: #1a1c1f;
+  --muted: #5f6670;
+  --primary: #00335f;
+  --primary-container: #184a7d;
+  --secondary: #006688;
+  --cyan: #6ecfff;
+  --green: #76a040;
+  --error: #ba1a1a;
+  --outline: #737780;
+  --outline-variant: #c2c6d1;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--nova-bg);
+}
+
+body {
+  margin: 0;
+  background: var(--nova-bg);
+  color: var(--nova-text);
+  font-family: var(--nova-font);
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--nova-brand);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Primitivas del sistema de diseño NOVA (capa "Design Kit V1" del demo) ---------- */
+:root {
+  --nova-radius: 7px;
+  --nova-shadow: 0 4px 14px rgba(0, 30, 59, 0.07);
+  --nova-brand-hover: #123b64;
+}
+
+.content {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px 28px;
+}
+
+.card {
+  background: var(--nova-surface);
+  border: 1px solid var(--nova-soft);
+  border-radius: var(--nova-radius);
+  box-shadow: var(--nova-shadow);
+  min-width: 0;
+}
+.card-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--nova-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--nova-deep);
+}
+.card-sub {
+  margin: 3px 0 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+.card-body {
+  padding: 16px;
+}
+.card-footer {
+  padding: 10px 14px;
+  border-top: 1px solid var(--nova-soft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--nova-brand);
+  border-color: var(--nova-brand);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--nova-brand-hover);
+}
+.btn-secondary {
+  background: #fff;
+  border-color: var(--nova-border);
+  color: var(--nova-brand);
+}
+
+.chip {
+  display: inline-flex;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #edf3f8;
+  color: var(--primary-container);
+  font-size: 9px;
+  font-weight: 700;
+}
+.small {
+  font-size: 9px;
+  color: var(--muted);
+}
+.note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid #dbe4ec;
+  background: #f5f8fb;
+  border-radius: 5px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data-table thead th {
+  background: var(--nova-brand);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 12px 11px;
+  text-align: left;
+  white-space: nowrap;
+}
+.data-table tbody td {
+  padding: 11px;
+  border-bottom: 1px solid var(--nova-soft);
+  font-size: 12px;
+}
+.data-table tbody tr:nth-child(even) {
+  background: #f3f3f8;
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  .content {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+@media (max-width: 899px) {
+  .content {
+    padding: 0 20px 24px;
+  }
+  .btn,
+  input,
+  select {
+    min-height: 44px;
+  }
+}
+@media (max-width: 599px) {
+  .content {
+    padding: 0 16px 22px;
+  }
+  .card-body {
+    padding: 14px;
+  }
+  .card-head {
+    padding: 12px 14px;
+  }
+}

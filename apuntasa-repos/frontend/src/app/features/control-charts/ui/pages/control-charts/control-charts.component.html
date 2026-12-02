@@ -1,0 +1,86 @@
+<app-page-header
+  title="Gráficos de Control"
+  subtitle="Cada pregunta numérica genera su propia serie y sus propios límites estadísticos."
+>
+  <button class="btn btn-secondary desktop-only" type="button" (click)="reset()">
+    Limpiar filtros
+  </button>
+  <button class="btn btn-primary desktop-only" type="button" (click)="generate()">
+    Generar gráficos
+  </button>
+  <button class="btn btn-secondary mobile-only" type="button" (click)="filtersOpen.set(true)">
+    ☰ Filtros
+  </button>
+</app-page-header>
+
+<div class="content">
+  @if (facade.options(); as options) {
+    <app-chart-filters
+      [filters]="facade.filters()"
+      [options]="options"
+      [periodError]="facade.validationError()"
+      [sheetOpen]="filtersOpen()"
+      (filterChange)="onFilterChange($event)"
+      (generate)="generate()"
+      (reset)="reset()"
+      (closeSheet)="filtersOpen.set(false)"
+    />
+  }
+  @if (filtersOpen()) {
+    <div class="scrim" (click)="filtersOpen.set(false)"></div>
+  }
+
+  @switch (facade.status()) {
+    @case ('loading') {
+      <p class="state" role="status">Cargando gráficos…</p>
+    }
+    @case ('error') {
+      <div class="state-block">
+        <app-alert-message
+          kind="error"
+          [message]="facade.errorMessage"
+          [retryable]="true"
+          (retry)="generate()"
+        />
+      </div>
+    }
+    @case ('empty') {
+      <div class="summary-bar">
+        <div class="summary-left">
+          <span class="chip">{{ facade.appliedContext() }}</span>
+          <span class="chip">{{ periodText() }}</span>
+        </div>
+      </div>
+      <p class="card empty" role="status">{{ messages.noData }}</p>
+    }
+    @case ('data') {
+      <div class="summary-bar">
+        <div class="summary-left">
+          <div class="summary-title">{{ summaryTitle() }}</div>
+          <span class="chip">{{ facade.appliedContext() }}</span>
+          <span class="chip">{{ periodText() }}</span>
+        </div>
+        <div class="small">Solo se grafican preguntas de tipo numérico.</div>
+      </div>
+
+      <div class="graph-grid">
+        @for (chart of facade.charts(); track chart.id) {
+          <app-chart-card [chart]="chart" (detail)="openDetail($event)" />
+        }
+      </div>
+    }
+  }
+
+  <div class="note">
+    Las preguntas de texto, opción múltiple o título/división no generan gráfico de control. Cada
+    variable numérica se procesa de forma independiente: promedio, desviación estándar y segmentos
+    A/B/C se calculan únicamente con los valores de esa variable.
+  </div>
+</div>
+
+<app-chart-detail-dialog
+  [state]="facade.detail()"
+  [subtitle]="detailSubtitle()"
+  (closed)="facade.closeDetail()"
+  (retry)="openDetail($event)"
+/>

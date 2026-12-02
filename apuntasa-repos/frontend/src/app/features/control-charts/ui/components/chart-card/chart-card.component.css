@@ -1,0 +1,31 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.graph-name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary-container);
+}
+.graph-meta {
+  margin-top: 3px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.chart-wrap {
+  height: 275px;
+  position: relative;
+}
+.empty {
+  margin: 0;
+  padding: 35px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.notice {
+  margin: 8px 0 0;
+  font-size: 10px;
+  color: var(--muted);
+}
