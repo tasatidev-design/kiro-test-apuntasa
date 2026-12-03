@@ -16,7 +16,7 @@
       </div>
     </div>
     <nav class="master-nav" aria-label="Navegación APUNTASA">
-      @for (group of navigation; track group.label) {
+      @for (group of navigation(); track group.label) {
         <div class="master-nav-label">{{ group.label }}</div>
         @for (item of group.items; track item.path) {
           <a

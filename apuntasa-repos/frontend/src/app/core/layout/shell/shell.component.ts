@@ -1,5 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { CurrentUserStore } from '../../auth/current-user.store';
@@ -25,7 +32,14 @@ import { ToastComponent } from '../toast/toast.component';
 })
 export class ShellComponent {
   private readonly document = inject(DOCUMENT);
-  protected readonly navigation = NAVIGATION;
+  private readonly currentUser = inject(CurrentUserStore);
+  /** Solo las opciones que el usuario puede abrir; las no autorizadas están ausentes (spec ui 9.1). */
+  protected readonly navigation = computed(() =>
+    NAVIGATION.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => this.currentUser.can(item.capability)),
+    })).filter((group) => group.items.length > 0),
+  );
   protected readonly currentTitle = inject(PageTitleStrategy).current;
   protected readonly user = inject(CurrentUserStore).user;
   protected readonly navOpen = signal(false);

@@ -3,7 +3,12 @@ import type { ReportRow } from '../../domain/models/report.model';
 import { partitionSheets, sheetName } from '../../domain/rules/export-sheets.rules';
 import type { FilterSummaryItem } from '../../domain/rules/filter-summary.rules';
 import { formatIsoDate } from '../../../../shared/util/format';
-import { buildXlsx, type Cell, type NumberStyle, type SheetSpec } from './xlsx-writer';
+import {
+  buildXlsx,
+  type Cell,
+  type NumberStyle,
+  type SheetSpec,
+} from '../../../../core/files/xlsx-writer';
 
 const WIDTHS = [12, 8, 12, 14, 14, 20, 18, 20, 26, 14, 10];
 

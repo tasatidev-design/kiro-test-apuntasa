@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, TitleStrategy, provideRouter } from '@angular/router';
+import { CurrentUserStore } from '../../auth/current-user.store';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../app.routes';
 import { NAVIGATION } from '../navigation';
@@ -90,5 +91,45 @@ describe('ShellComponent', () => {
   it('muestra la página 404 para rutas desconocidas', async () => {
     await harness.navigateByUrl('/no-existe');
     expect(query('app-not-found h1')?.textContent).toContain('Página no encontrada');
+  });
+
+  describe('permisos por rol (5.0.1, SH-007)', () => {
+    const labels = (): string[] =>
+      Array.from(root().querySelectorAll('.master-nav-item')).map(
+        (a) => a.textContent?.trim() ?? '',
+      );
+
+    it('el Administrador ve las seis vistas', async () => {
+      await harness.navigateByUrl('/graficos');
+      expect(labels()).toHaveLength(6);
+    });
+
+    it('el Editor y el Visualizador no ven Formularios, Servicios ni Accesos', async () => {
+      for (const role of ['EDITOR', 'VISUALIZADOR'] as const) {
+        TestBed.inject(CurrentUserStore).setRole(role);
+        await harness.navigateByUrl('/graficos');
+        harness.detectChanges();
+        expect(labels()).toEqual([
+          'Gráficos de Control',
+          'Ingreso de Resultados',
+          'Descarga de Reportes',
+        ]);
+      }
+    });
+
+    it('abrir por URL una vista administrativa sin permiso lleva a «Sin acceso» con MSG-003', async () => {
+      TestBed.inject(CurrentUserStore).setRole('EDITOR');
+      await harness.navigateByUrl('/formularios');
+      expect(TestBed.inject(Router).url).toBe('/sin-acceso');
+      expect(query('app-forbidden [role="alert"]')?.textContent).toContain(
+        'No tienes permiso para realizar esta acción.',
+      );
+    });
+
+    it('las vistas de operación siguen abiertas para el Visualizador', async () => {
+      TestBed.inject(CurrentUserStore).setRole('VISUALIZADOR');
+      await harness.navigateByUrl('/reportes');
+      expect(TestBed.inject(Router).url).toBe('/reportes');
+    });
   });
 });

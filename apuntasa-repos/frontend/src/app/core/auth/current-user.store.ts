@@ -8,7 +8,15 @@ export type Capability =
   | 'RESULTADOS_REGISTRAR'
   | 'REPORTES_CONSULTAR'
   | 'REPORTES_ACTUALIZAR'
-  | 'REPORTES_EXPORTAR';
+  | 'REPORTES_EXPORTAR'
+  | 'FORMULARIOS_CONSULTAR'
+  | 'FORMULARIOS_ADMINISTRAR'
+  | 'FORMULARIOS_EXPORTAR'
+  | 'SERVICIOS_CONSULTAR'
+  | 'SERVICIOS_ADMINISTRAR'
+  | 'AUDITORIA_CONSULTAR'
+  | 'ALCANCES_CONSULTAR'
+  | 'ALCANCES_ADMINISTRAR';
 
 export interface CurrentUser {
   readonly displayName: string;
@@ -16,31 +24,33 @@ export interface CurrentUser {
   readonly role: Role;
 }
 
-/** Capacidades por rol (5.0.1). El Administrador tiene acceso integral. */
+const OPERATION: readonly Capability[] = [
+  'GRAFICOS_CONSULTAR',
+  'RESULTADOS_CONSULTAR',
+  'REPORTES_CONSULTAR',
+  'REPORTES_EXPORTAR',
+];
+
+/** Administración (Formularios, Servicios, Auditoría y Accesos): solo el Administrador (5.0.1). */
+const ADMINISTRATION: readonly Capability[] = [
+  'FORMULARIOS_CONSULTAR',
+  'FORMULARIOS_ADMINISTRAR',
+  'FORMULARIOS_EXPORTAR',
+  'SERVICIOS_CONSULTAR',
+  'SERVICIOS_ADMINISTRAR',
+  'AUDITORIA_CONSULTAR',
+  'ALCANCES_CONSULTAR',
+  'ALCANCES_ADMINISTRAR',
+];
+
+/**
+ * Capacidades por rol (matriz de 5.0.1). El Visualizador consulta y descarga; el Editor además
+ * registra y actualiza; solo el Administrador accede a la administración.
+ */
 const CAPABILITIES: Record<Role, readonly Capability[]> = {
-  ADMINISTRADOR: [
-    'GRAFICOS_CONSULTAR',
-    'RESULTADOS_CONSULTAR',
-    'RESULTADOS_REGISTRAR',
-    'REPORTES_CONSULTAR',
-    'REPORTES_ACTUALIZAR',
-    'REPORTES_EXPORTAR',
-  ],
-  EDITOR: [
-    'GRAFICOS_CONSULTAR',
-    'RESULTADOS_CONSULTAR',
-    'RESULTADOS_REGISTRAR',
-    'REPORTES_CONSULTAR',
-    'REPORTES_ACTUALIZAR',
-    'REPORTES_EXPORTAR',
-  ],
-  // El Visualizador consulta y descarga, pero no actualiza registros (5.0.1, CA-CD-06-014).
-  VISUALIZADOR: [
-    'GRAFICOS_CONSULTAR',
-    'RESULTADOS_CONSULTAR',
-    'REPORTES_CONSULTAR',
-    'REPORTES_EXPORTAR',
-  ],
+  ADMINISTRADOR: [...OPERATION, 'RESULTADOS_REGISTRAR', 'REPORTES_ACTUALIZAR', ...ADMINISTRATION],
+  EDITOR: [...OPERATION, 'RESULTADOS_REGISTRAR', 'REPORTES_ACTUALIZAR'],
+  VISUALIZADOR: [...OPERATION],
 };
 
 /**
