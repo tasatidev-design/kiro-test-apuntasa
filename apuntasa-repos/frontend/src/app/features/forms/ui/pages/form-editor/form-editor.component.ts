@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   HostListener,
+  computed,
   effect,
   inject,
   input,
@@ -51,6 +52,8 @@ import type { QuestionPatch } from '../../../domain/rules/form-draft.rules';
 export class FormEditorComponent implements HasUnsavedChanges {
   /** Parámetro de ruta `:id`; ausente al crear. */
   readonly id = input<string>();
+  /** Dato de la ruta: `view` abre la misma pantalla sin permitir modificaciones (FA-01.2). */
+  readonly mode = input<'edit' | 'view'>('edit');
   protected readonly facade = inject(FormEditorFacade);
   protected readonly messages = MSG;
   protected readonly keys = errorKeys;
@@ -70,8 +73,20 @@ export class FormEditorComponent implements HasUnsavedChanges {
     if (this.facade.dirty()) event.preventDefault();
   }
 
+  protected readonly readOnly = computed(() => this.mode() === 'view');
+
   protected title(): string {
+    if (this.readOnly()) return 'Ver Formulario';
     return this.facade.isNew() ? 'Nuevo Formulario' : 'Editar Formulario';
+  }
+  protected subtitle(): string {
+    return this.readOnly()
+      ? 'Definición del Formulario en modo consulta.'
+      : 'Configure los datos de relación y construya las preguntas del formulario.';
+  }
+  protected badge(): string | undefined {
+    if (this.readOnly()) return 'Solo lectura';
+    return this.facade.isNew() ? undefined : 'Edición';
   }
 
   protected back(): void {

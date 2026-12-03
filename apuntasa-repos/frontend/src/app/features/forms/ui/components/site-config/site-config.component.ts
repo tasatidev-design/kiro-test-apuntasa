@@ -36,6 +36,8 @@ export class SiteConfigComponent {
   readonly activeSite = input<Option | null>(null);
   readonly questions = input.required<readonly QuestionDraft[]>();
   readonly errors = input<FormErrors>({});
+  /** Modo consulta: las pestañas siguen navegables, pero nada se edita. */
+  readonly readOnly = input(false);
 
   readonly siteChange = output<string>();
   readonly hiddenChange = output<SiteHiddenChange>();

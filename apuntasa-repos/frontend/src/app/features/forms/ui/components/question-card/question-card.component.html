@@ -26,42 +26,44 @@
         }
       </select>
     </div>
-    <div
-      class="q-actions"
-      role="group"
-      [attr.aria-label]="'Acciones de la pregunta ' + (index() + 1)"
-    >
-      <button
-        class="icon-btn"
-        type="button"
-        title="Subir"
-        aria-label="Subir pregunta"
-        [disabled]="index() === 0"
-        (click)="move.emit(-1)"
+    @if (!readOnly()) {
+      <div
+        class="q-actions"
+        role="group"
+        [attr.aria-label]="'Acciones de la pregunta ' + (index() + 1)"
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 19V5m-6 6 6-6 6 6" />
-        </svg>
-      </button>
-      <button
-        class="icon-btn"
-        type="button"
-        title="Bajar"
-        aria-label="Bajar pregunta"
-        [disabled]="index() === count() - 1"
-        (click)="move.emit(1)"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 5v14m-6-6 6 6 6-6" />
-        </svg>
-      </button>
-      <button class="btn btn-secondary compact" type="button" (click)="duplicate.emit()">
-        Duplicar
-      </button>
-      <button class="btn btn-secondary compact danger" type="button" (click)="remove.emit()">
-        Eliminar
-      </button>
-    </div>
+        <button
+          class="icon-btn"
+          type="button"
+          title="Subir"
+          aria-label="Subir pregunta"
+          [disabled]="index() === 0"
+          (click)="move.emit(-1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 19V5m-6 6 6-6 6 6" />
+          </svg>
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          title="Bajar"
+          aria-label="Bajar pregunta"
+          [disabled]="index() === count() - 1"
+          (click)="move.emit(1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 5v14m-6-6 6 6 6-6" />
+          </svg>
+        </button>
+        <button class="btn btn-secondary compact" type="button" (click)="duplicate.emit()">
+          Duplicar
+        </button>
+        <button class="btn btn-secondary compact danger" type="button" (click)="remove.emit()">
+          Eliminar
+        </button>
+      </div>
+    }
   </header>
 
   @if (removeError(); as text) {
@@ -108,7 +110,7 @@
         </select>
         @if (unitError(); as text) {
           <p class="field-error" [id]="'q-unit-' + id() + '-error'">{{ text }}</p>
-        } @else if (unitLocked()) {
+        } @else if (unitLocked() && !readOnly()) {
           <p class="field-hint">{{ lockedMessage }}</p>
         }
       </div>
@@ -185,7 +187,7 @@
     <div class="options">
       <h3 class="options-title">Opciones de respuesta *</h3>
       @for (option of q.options; track option.key; let i = $index; let last = $last) {
-        <div class="option-row">
+        <div class="option-row" [class.read-only]="readOnly()">
           <div class="field">
             <label class="sr-only" [for]="'q-opt-' + option.key">Opción {{ i + 1 }}</label>
             <input
@@ -201,38 +203,40 @@
               (input)="onOption(option.key, $event)"
             />
           </div>
-          <button
-            class="icon-btn"
-            type="button"
-            aria-label="Subir opción"
-            [disabled]="i === 0"
-            (click)="optionMove.emit({ optionKey: option.key, delta: -1 })"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M12 19V5m-6 6 6-6 6 6" />
-            </svg>
-          </button>
-          <button
-            class="icon-btn"
-            type="button"
-            aria-label="Bajar opción"
-            [disabled]="last"
-            (click)="optionMove.emit({ optionKey: option.key, delta: 1 })"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M12 5v14m-6-6 6 6 6-6" />
-            </svg>
-          </button>
-          <button
-            class="icon-btn danger"
-            type="button"
-            aria-label="Eliminar opción"
-            (click)="optionRemove.emit(option.key)"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
+          @if (!readOnly()) {
+            <button
+              class="icon-btn"
+              type="button"
+              aria-label="Subir opción"
+              [disabled]="i === 0"
+              (click)="optionMove.emit({ optionKey: option.key, delta: -1 })"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 19V5m-6 6 6-6 6 6" />
+              </svg>
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              aria-label="Bajar opción"
+              [disabled]="last"
+              (click)="optionMove.emit({ optionKey: option.key, delta: 1 })"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 5v14m-6-6 6 6 6-6" />
+              </svg>
+            </button>
+            <button
+              class="icon-btn danger"
+              type="button"
+              aria-label="Eliminar opción"
+              (click)="optionRemove.emit(option.key)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          }
         </div>
         @if (optionError(option.key); as text) {
           <p class="field-error" [id]="'q-opt-' + option.key + '-error'">{{ text }}</p>
@@ -246,14 +250,16 @@
       @if (optionsError(); as text) {
         <p class="field-error" role="alert">{{ text }}</p>
       }
-      <button
-        class="btn btn-secondary compact"
-        type="button"
-        [disabled]="structureLocked()"
-        (click)="optionAdd.emit()"
-      >
-        + Agregar opción
-      </button>
+      @if (!readOnly()) {
+        <button
+          class="btn btn-secondary compact"
+          type="button"
+          [disabled]="structureLocked()"
+          (click)="optionAdd.emit()"
+        >
+          + Agregar opción
+        </button>
+      }
     </div>
   }
 

@@ -124,6 +124,9 @@
   align-items: start;
   margin-bottom: 6px;
 }
+.option-row.read-only {
+  grid-template-columns: minmax(0, 1fr);
+}
 .notice {
   margin: 10px 0 0;
   padding: 8px 10px;

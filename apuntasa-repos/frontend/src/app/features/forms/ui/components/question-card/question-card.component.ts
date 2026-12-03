@@ -42,6 +42,8 @@ export class QuestionCardComponent {
   readonly errors = input<FormErrors>({});
   /** Con Resultados no se cambia el tipo, la obligatoriedad ni las opciones (MSG-010). */
   readonly structureLocked = input(false);
+  /** Modo consulta: sin acciones de edición ni avisos de bloqueo. */
+  readonly readOnly = input(false);
 
   readonly patch = output<QuestionPatch>();
   readonly kindChange = output<QuestionKind>();

@@ -1,14 +1,16 @@
 <app-page-header
   [title]="title()"
-  subtitle="Configure los datos de relación y construya las preguntas del formulario."
-  [badge]="facade.isNew() ? undefined : 'Edición'"
+  [subtitle]="subtitle()"
+  [badge]="badge()"
   backLabel="Volver a Gestión de Formularios"
   (back)="back()"
 />
 <div class="content">
   @switch (facade.state()) {
     @case ('loading') {
-      <p class="state" role="status">Cargando el editor…</p>
+      <p class="state" role="status">
+        {{ readOnly() ? 'Cargando definición…' : 'Cargando el editor…' }}
+      </p>
     }
     @case ('not-found') {
       <app-alert-message kind="warning" [message]="facade.message() ?? messages.notFound" />
@@ -40,71 +42,81 @@
             <app-alert-message kind="error" [message]="text" />
           </div>
         }
-        @if (facade.structureLocked()) {
+        @if (readOnly()) {
+          @if (draft.hasResults) {
+            <p class="note locked">{{ messages.hasResultsNote }}</p>
+          }
+        } @else if (facade.structureLocked()) {
           <p class="note locked">{{ messages.structureLockedNote }}</p>
         }
 
-        <div class="stack">
-          <app-form-definition-fields
-            [draft]="draft"
-            [cascade]="facade.cascade()"
-            [formTypes]="catalog.formTypes"
-            [availableSites]="facade.availableSites()"
-            [errors]="facade.errors()"
-            [equipmentLocked]="facade.equipmentLocked()"
-            [formTypeLocked]="facade.formTypeLocked()"
-            (nameChange)="facade.setName($event)"
-            (contextChange)="onContext($event)"
-            (formTypeChange)="facade.setFormType($event)"
-            (siteToggle)="facade.toggleSite($event)"
-          />
-        </div>
+        <!-- En consulta, los controles se deshabilitan; la configuración por Sede sigue navegable. -->
+        <fieldset class="lock" [disabled]="readOnly()">
+          <div class="stack">
+            <app-form-definition-fields
+              [draft]="draft"
+              [cascade]="facade.cascade()"
+              [formTypes]="catalog.formTypes"
+              [availableSites]="facade.availableSites()"
+              [errors]="facade.errors()"
+              [equipmentLocked]="!readOnly() && facade.equipmentLocked()"
+              [formTypeLocked]="!readOnly() && facade.formTypeLocked()"
+              (nameChange)="facade.setName($event)"
+              (contextChange)="onContext($event)"
+              (formTypeChange)="facade.setFormType($event)"
+              (siteToggle)="facade.toggleSite($event)"
+            />
+          </div>
 
-        <section class="card questions" aria-labelledby="questions-title">
-          <div class="questions-head">
-            <div>
-              <h2 class="section-title first" id="questions-title">
-                2. Preguntas del Formulario ({{ draft.questions.length }})
-              </h2>
-              <p class="help">
-                Tipos disponibles: Dato Numérico, Respuesta de Texto, Opción Múltiple y Título /
-                División. El orden es el de esta lista.
-              </p>
+          <section class="card questions" aria-labelledby="questions-title">
+            <div class="questions-head">
+              <div>
+                <h2 class="section-title first" id="questions-title">
+                  2. Preguntas del Formulario ({{ draft.questions.length }})
+                </h2>
+                <p class="help">
+                  Tipos disponibles: Dato Numérico, Respuesta de Texto, Opción Múltiple y Título /
+                  División. El orden es el de esta lista.
+                </p>
+              </div>
+              @if (!readOnly()) {
+                <button
+                  class="btn btn-primary"
+                  type="button"
+                  [disabled]="facade.structureLocked()"
+                  (click)="facade.addQuestion()"
+                >
+                  + Añadir Pregunta
+                </button>
+              }
             </div>
-            <button
-              class="btn btn-primary"
-              type="button"
-              [disabled]="facade.structureLocked()"
-              (click)="facade.addQuestion()"
-            >
-              + Añadir Pregunta
-            </button>
-          </div>
-          <div class="question-list">
-            @for (q of draft.questions; track q.key; let i = $index) {
-              <app-question-card
-                [question]="q"
-                [index]="i"
-                [count]="draft.questions.length"
-                [units]="catalog.units"
-                [sites]="facade.appliedSites()"
-                [errors]="facade.errors()"
-                [structureLocked]="facade.structureLocked()"
-                (patch)="onPatch(q.key, $event)"
-                (kindChange)="facade.changeKind(q.key, $event)"
-                (move)="facade.moveQuestion(q.key, $event)"
-                (duplicate)="facade.duplicateQuestion(q.key)"
-                (remove)="facade.removeQuestion(q.key)"
-                (optionAdd)="facade.addOption(q.key)"
-                (optionLabel)="onOptionLabel(q.key, $event)"
-                (optionMove)="onOptionMove(q.key, $event)"
-                (optionRemove)="facade.removeOption(q.key, $event)"
-              />
-            } @empty {
-              <p class="empty-note">Aún no hay preguntas. Usa «Añadir Pregunta».</p>
-            }
-          </div>
-        </section>
+            <div class="question-list">
+              @for (q of draft.questions; track q.key; let i = $index) {
+                <app-question-card
+                  [question]="q"
+                  [index]="i"
+                  [count]="draft.questions.length"
+                  [units]="catalog.units"
+                  [sites]="facade.appliedSites()"
+                  [errors]="facade.errors()"
+                  [structureLocked]="!readOnly() && facade.structureLocked()"
+                  [readOnly]="readOnly()"
+                  (patch)="onPatch(q.key, $event)"
+                  (kindChange)="facade.changeKind(q.key, $event)"
+                  (move)="facade.moveQuestion(q.key, $event)"
+                  (duplicate)="facade.duplicateQuestion(q.key)"
+                  (remove)="facade.removeQuestion(q.key)"
+                  (optionAdd)="facade.addOption(q.key)"
+                  (optionLabel)="onOptionLabel(q.key, $event)"
+                  (optionMove)="onOptionMove(q.key, $event)"
+                  (optionRemove)="facade.removeOption(q.key, $event)"
+                />
+              } @empty {
+                <p class="empty-note">Este Formulario no tiene preguntas.</p>
+              }
+            </div>
+          </section>
+        </fieldset>
 
         <div class="stack">
           <app-site-config
@@ -112,6 +124,7 @@
             [activeSite]="facade.activeSite()"
             [questions]="draft.questions"
             [errors]="facade.errors()"
+            [readOnly]="readOnly()"
             (siteChange)="facade.selectSiteTab($event)"
             (hiddenChange)="onHidden($event)"
             (enableSpec)="onEnableSpec($event)"
@@ -121,21 +134,30 @@
         </div>
 
         <footer class="actions-bar">
-          <p class="legacy">
-            Campos retirados en NOVA: SAP, Código SAP, Input de Gráfico, Troubleshooting,
-            Contabilizar y NIR.
-          </p>
-          <div class="buttons">
-            <button class="btn btn-secondary" type="button" (click)="back()">Cancelar</button>
-            <button
-              class="btn btn-primary"
-              type="button"
-              [disabled]="facade.saving()"
-              (click)="save()"
-            >
-              {{ facade.saving() ? 'Guardando…' : 'Finalizar Formulario' }}
-            </button>
-          </div>
+          @if (readOnly()) {
+            <p class="legacy">Modo consulta: no se modifica ningún dato.</p>
+            <div class="buttons">
+              <button class="btn btn-secondary" type="button" (click)="back()">
+                Volver a Gestión de Formularios
+              </button>
+            </div>
+          } @else {
+            <p class="legacy">
+              Campos retirados en NOVA: SAP, Código SAP, Input de Gráfico, Troubleshooting,
+              Contabilizar y NIR.
+            </p>
+            <div class="buttons">
+              <button class="btn btn-secondary" type="button" (click)="back()">Cancelar</button>
+              <button
+                class="btn btn-primary"
+                type="button"
+                [disabled]="facade.saving()"
+                (click)="save()"
+              >
+                {{ facade.saving() ? 'Guardando…' : 'Finalizar Formulario' }}
+              </button>
+            </div>
+          }
         </footer>
       }
     }

@@ -29,10 +29,12 @@ export const FORMS_ROUTES: Routes = [
           import('./ui/pages/form-editor/form-editor.component').then((m) => m.FormEditorComponent),
       },
       {
+        // Ver: la misma pantalla del editor, sin permitir modificaciones (FA-01.2).
         path: ':id',
         title: 'Ver Formulario',
+        data: { mode: 'view' },
         loadComponent: () =>
-          import('./ui/pages/form-detail/form-detail.component').then((m) => m.FormDetailComponent),
+          import('./ui/pages/form-editor/form-editor.component').then((m) => m.FormEditorComponent),
       },
     ],
   },

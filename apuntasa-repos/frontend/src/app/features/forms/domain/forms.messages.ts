@@ -56,8 +56,6 @@ export const FORMS_MESSAGES = {
   fileReady: 'Archivo de formularios disponible.',
   /** Propio: la definición solicitada no existe o no está disponible. */
   notFound: 'No se encontró el Formulario solicitado.',
-  /** Propio: falla al cargar la definición. */
-  detailFailed: 'No se pudo cargar la definición del Formulario.',
   /** Propio: los filtros cambiaron tras una búsqueda. */
   stale: 'Los filtros cambiaron. Presiona Buscar para actualizar los resultados.',
   /** Propio: falla al cargar los filtros. */

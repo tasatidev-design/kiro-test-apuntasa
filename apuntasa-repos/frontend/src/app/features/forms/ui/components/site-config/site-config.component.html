@@ -21,92 +21,102 @@
       Sede de aplicación: <b>{{ activeSite()?.label }}</b>. Sin particularidad, la Pregunta usa la
       configuración general.
     </p>
-    <div class="grid head" aria-hidden="true">
-      <span>Pregunta</span>
-      <span>Visible en Sede</span>
-      <span>Unidad general</span>
-      <span>Especificación particular</span>
-    </div>
-    <ul class="rows">
-      @for (row of rows(); track row.q.key) {
-        <li class="grid row" [class.hidden-row]="row.hidden">
-          <div class="cell name">
-            <span class="cell-label">Pregunta</span>
-            <span class="q-name"
-              >{{ row.index + 1 }}. {{ row.q.text || 'Pregunta sin enunciado' }}</span
-            >
-          </div>
-          <div class="cell">
-            <span class="cell-label">Visible en Sede</span>
-            <label class="visible">
-              <input
-                type="checkbox"
-                [checked]="!row.hidden"
-                [attr.aria-label]="'Visible en ' + activeSite()?.label + ': ' + row.q.text"
-                (change)="onHidden(row.q.key, $event)"
-              />
-              {{ row.hidden ? 'Oculta' : 'Visible' }}
-            </label>
-          </div>
-          <div class="cell">
-            <span class="cell-label">Unidad general</span>
-            @if (row.q.kind === 'NUMERIC') {
-              <span>{{ row.q.unit || '—' }} <small>(solo lectura)</small></span>
-            } @else {
-              <span class="muted">No corresponde</span>
-            }
-          </div>
-          <div class="cell spec">
-            <span class="cell-label">Especificación particular</span>
-            @if (row.q.kind !== 'NUMERIC') {
-              <span class="muted">No corresponde</span>
-            } @else if (row.hidden) {
-              <span class="muted">Pregunta oculta en esta Sede</span>
-            } @else if (row.spec === null) {
-              <span class="muted">Usa la general: {{ row.general }}</span>
-              <button class="btn btn-secondary compact" type="button" (click)="onEnable(row.q.key)">
-                Definir particular
-              </button>
-            } @else {
-              <div class="pair">
-                <div class="field">
-                  <label [for]="'sc-min-' + row.q.key">Mínimo</label>
-                  <input
-                    [id]="'sc-min-' + row.q.key"
-                    type="number"
-                    step="any"
-                    [value]="row.spec.min ?? ''"
-                    [attr.aria-invalid]="row.error ? 'true' : null"
-                    (input)="onSpec(row.q.key, row.spec, 'min', $event)"
-                  />
-                </div>
-                <div class="field">
-                  <label [for]="'sc-max-' + row.q.key">Máximo</label>
-                  <input
-                    [id]="'sc-max-' + row.q.key"
-                    type="number"
-                    step="any"
-                    [value]="row.spec.max ?? ''"
-                    [attr.aria-invalid]="row.error ? 'true' : null"
-                    (input)="onSpec(row.q.key, row.spec, 'max', $event)"
-                  />
-                </div>
-                <button
-                  class="btn btn-secondary compact danger"
-                  type="button"
-                  (click)="onRemove(row.q.key)"
-                >
-                  Quitar
-                </button>
-              </div>
-              @if (row.error; as text) {
-                <p class="field-error">{{ text }}</p>
+    <fieldset class="lock" [disabled]="readOnly()">
+      <div class="grid head" aria-hidden="true">
+        <span>Pregunta</span>
+        <span>Visible en Sede</span>
+        <span>Unidad general</span>
+        <span>Especificación particular</span>
+      </div>
+      <ul class="rows">
+        @for (row of rows(); track row.q.key) {
+          <li class="grid row" [class.hidden-row]="row.hidden">
+            <div class="cell name">
+              <span class="cell-label">Pregunta</span>
+              <span class="q-name"
+                >{{ row.index + 1 }}. {{ row.q.text || 'Pregunta sin enunciado' }}</span
+              >
+            </div>
+            <div class="cell">
+              <span class="cell-label">Visible en Sede</span>
+              <label class="visible">
+                <input
+                  type="checkbox"
+                  [checked]="!row.hidden"
+                  [attr.aria-label]="'Visible en ' + activeSite()?.label + ': ' + row.q.text"
+                  (change)="onHidden(row.q.key, $event)"
+                />
+                {{ row.hidden ? 'Oculta' : 'Visible' }}
+              </label>
+            </div>
+            <div class="cell">
+              <span class="cell-label">Unidad general</span>
+              @if (row.q.kind === 'NUMERIC') {
+                <span>{{ row.q.unit || '—' }} <small>(solo lectura)</small></span>
+              } @else {
+                <span class="muted">No corresponde</span>
               }
-            }
-          </div>
-        </li>
-      }
-    </ul>
+            </div>
+            <div class="cell spec">
+              <span class="cell-label">Especificación particular</span>
+              @if (row.q.kind !== 'NUMERIC') {
+                <span class="muted">No corresponde</span>
+              } @else if (row.hidden) {
+                <span class="muted">Pregunta oculta en esta Sede</span>
+              } @else if (row.spec === null) {
+                <span class="muted">Usa la general: {{ row.general }}</span>
+                @if (!readOnly()) {
+                  <button
+                    class="btn btn-secondary compact"
+                    type="button"
+                    (click)="onEnable(row.q.key)"
+                  >
+                    Definir particular
+                  </button>
+                }
+              } @else {
+                <div class="pair" [class.read-only]="readOnly()">
+                  <div class="field">
+                    <label [for]="'sc-min-' + row.q.key">Mínimo</label>
+                    <input
+                      [id]="'sc-min-' + row.q.key"
+                      type="number"
+                      step="any"
+                      [value]="row.spec.min ?? ''"
+                      [attr.aria-invalid]="row.error ? 'true' : null"
+                      (input)="onSpec(row.q.key, row.spec, 'min', $event)"
+                    />
+                  </div>
+                  <div class="field">
+                    <label [for]="'sc-max-' + row.q.key">Máximo</label>
+                    <input
+                      [id]="'sc-max-' + row.q.key"
+                      type="number"
+                      step="any"
+                      [value]="row.spec.max ?? ''"
+                      [attr.aria-invalid]="row.error ? 'true' : null"
+                      (input)="onSpec(row.q.key, row.spec, 'max', $event)"
+                    />
+                  </div>
+                  @if (!readOnly()) {
+                    <button
+                      class="btn btn-secondary compact danger"
+                      type="button"
+                      (click)="onRemove(row.q.key)"
+                    >
+                      Quitar
+                    </button>
+                  }
+                </div>
+                @if (row.error; as text) {
+                  <p class="field-error">{{ text }}</p>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </fieldset>
     <div class="notes">
       <p><b>Valor y Unidad se configuran de forma general por Pregunta.</b></p>
       <p>La Especificación particular sustituye el par general y permanece dentro de Valor.</p>

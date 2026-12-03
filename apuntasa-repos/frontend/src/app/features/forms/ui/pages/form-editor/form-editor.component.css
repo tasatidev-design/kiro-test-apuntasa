@@ -75,3 +75,10 @@
     flex: 1 1 0;
   }
 }
+
+.lock {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -55,7 +55,7 @@ describe('FormEditorComponent', () => {
     return found;
   };
 
-  async function create(id?: string): Promise<void> {
+  async function create(id?: string, mode?: 'view'): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [FormEditorComponent],
       providers: [
@@ -74,6 +74,7 @@ describe('FormEditorComponent', () => {
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(FormEditorComponent);
     if (id) fixture.componentRef.setInput('id', id);
+    if (mode) fixture.componentRef.setInput('mode', mode);
     fixture.detectChanges();
     await settle(() => expect(el().querySelector('#form-name')).not.toBeNull());
   }
@@ -400,6 +401,129 @@ describe('FormEditorComponent', () => {
       await new Promise((r) => setTimeout(r, 20));
       fixture.detectChanges();
       expect(config().querySelector('[id^="sc-min-"]')).not.toBeNull();
+    });
+  });
+
+  describe('modo consulta (Ver)', () => {
+    beforeEach(async () => {
+      repo.details.set(
+        'f1',
+        aDetail({
+          id: 'f1',
+          name: 'Calidad',
+          hasResults: true,
+          sites: [
+            { id: 's1', label: 'Callao' },
+            { id: 's2', label: 'Chimbote' },
+          ],
+          questions: [
+            aQuestion({
+              text: 'Humedad',
+              hasResponses: true,
+              overrides: [
+                { siteId: 's1', hidden: false, spec: { min: 91, max: 94 } },
+                { siteId: 's2', hidden: true, spec: null },
+              ],
+            }),
+            aQuestion({
+              id: 'q2',
+              order: 2,
+              text: 'Condición',
+              kind: 'CHOICE',
+              unit: null,
+              value: null,
+              spec: null,
+              options: [
+                { id: 'o1', label: 'Conforme', order: 1, hasResponses: true },
+                { id: 'o2', label: 'Observado', order: 2, hasResponses: false },
+              ],
+            }),
+          ],
+        }),
+      );
+      await create('f1', 'view');
+    });
+
+    const locked = (selector: string): boolean[] =>
+      all<HTMLInputElement>(selector).map(
+        (c) => (c.closest('fieldset.lock') as HTMLFieldSetElement | null)?.disabled === true,
+      );
+
+    it('es la pantalla del editor con título, subtítulo e insignia de solo lectura', () => {
+      expect(one('h1').textContent).toBe('Ver Formulario');
+      expect(el().textContent).toContain('Definición del Formulario en modo consulta.');
+      expect(el().textContent).toContain('Solo lectura');
+      expect(all('h2').map((h) => h.textContent?.trim().slice(0, 2))).toEqual(['1.', '2.', '3.']);
+    });
+
+    it('muestra los mismos datos que el editor: Nombre, cadena, Tipo, Sedes, Preguntas y rangos', () => {
+      expect(one<HTMLInputElement>('#form-name').value).toBe('Calidad');
+      expect(selectByLabel('Equipo').selectedOptions[0]?.textContent?.trim()).toBe('Secador 01');
+      expect(selectByLabel('Tipo de Formulario').value).toBe('CTP');
+      expect(all<HTMLInputElement>('.site-check input').filter((c) => c.checked)).toHaveLength(2);
+      expect(all('app-question-card')).toHaveLength(2);
+      expect(one<HTMLInputElement>('[id^="q-vmax-"]').value).toBe('150');
+      expect(one<HTMLInputElement>('[id^="q-smin-"]').value).toBe('90');
+      expect(all<HTMLInputElement>('[id^="q-opt-"]').map((i) => i.value)).toEqual([
+        'Conforme',
+        'Observado',
+      ]);
+    });
+
+    it('todos los campos están deshabilitados', () => {
+      expect(locked('#form-name')).toEqual([true]);
+      expect(locked('app-form-definition-fields select')).not.toContain(false);
+      expect(locked('app-form-definition-fields input')).not.toContain(false);
+      expect(locked('app-question-card input')).not.toContain(false);
+      expect(locked('app-question-card select')).not.toContain(false);
+    });
+
+    it('no ofrece acciones de edición ni de guardado', () => {
+      for (const text of [
+        'Añadir Pregunta',
+        'Duplicar',
+        'Eliminar',
+        'Agregar opción',
+        'Finalizar',
+        'Cancelar',
+      ]) {
+        expect(all('button').some((b) => b.textContent?.includes(text))).toBe(false);
+      }
+      expect(all('[aria-label="Subir pregunta"], [aria-label="Subir opción"]')).toHaveLength(0);
+      expect(button('Volver a Gestión de Formularios')).toBeTruthy();
+    });
+
+    it('no muestra avisos de bloqueo de edición, solo que tiene Resultados', () => {
+      expect(el().textContent).toContain(MSG.hasResultsNote);
+      expect(el().textContent).not.toContain(MSG.structureLockedNote);
+      expect(el().textContent).not.toContain(MSG.equipmentLocked);
+      expect(el().textContent).not.toContain(MSG.lockedDefinition);
+    });
+
+    it('la configuración por Sede sigue navegable pero sin edición', () => {
+      const tabs = all<HTMLButtonElement>('app-site-config .tab');
+      expect(tabs.map((t) => t.disabled)).toEqual([false, false]);
+      const specBefore = all<HTMLInputElement>('app-site-config [id^="sc-min-"]');
+      expect(specBefore.map((i) => i.value)).toEqual(['91']);
+      expect(specBefore[0]?.closest('fieldset')?.disabled).toBe(true);
+      expect(
+        all('app-site-config button').some((b) => /Quitar|Definir/.test(b.textContent ?? '')),
+      ).toBe(false);
+      tabs[1]!.click();
+      fixture.detectChanges();
+      expect(one('app-site-config .tab.active').textContent?.trim()).toBe('Chimbote');
+      expect(one('app-site-config .row').textContent).toContain('Oculta');
+    });
+
+    it('no guarda ni queda con cambios pendientes', async () => {
+      expect(repo.saves).toHaveLength(0);
+      expect(await fixture.componentInstance.confirmLeave()).toBe(true);
+      expect(asked).toHaveLength(0);
+    });
+
+    it('volver regresa al inventario', () => {
+      button('Volver a Gestión de Formularios').click();
+      expect(navigate).toHaveBeenCalledWith(['/formularios']);
     });
   });
 

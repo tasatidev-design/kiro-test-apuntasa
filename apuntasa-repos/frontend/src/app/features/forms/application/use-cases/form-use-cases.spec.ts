@@ -11,7 +11,6 @@ import {
 } from '../../testing/fixtures';
 import { ChangeFormStatusUseCase } from './change-form-status.use-case';
 import { ExportFormsUseCase } from './export-forms.use-case';
-import { GetFormDetailUseCase } from './get-form-detail.use-case';
 import { SearchFormsUseCase } from './search-forms.use-case';
 
 describe('casos de uso de Formularios', () => {
@@ -23,7 +22,6 @@ describe('casos de uso de Formularios', () => {
       providers: [
         { provide: FormRepositoryPort, useValue: repo },
         SearchFormsUseCase,
-        GetFormDetailUseCase,
         ChangeFormStatusUseCase,
         ExportFormsUseCase,
       ],
@@ -59,24 +57,6 @@ describe('casos de uso de Formularios', () => {
         pageSize: 25,
       });
       expect(result).toEqual({ status: 'ERROR', message: MSG.noPermission });
-    });
-  });
-
-  describe('GetFormDetailUseCase', () => {
-    it('recupera la definición sin modificar nada', async () => {
-      repo.details.set(
-        'f1',
-        aDetail({ id: 'f1', questions: [aQuestion(), aQuestion({ id: 'q2' })] }),
-      );
-      const result = await TestBed.inject(GetFormDetailUseCase).execute('f1');
-      expect(result.status).toBe('OK');
-      if (result.status === 'OK') expect(result.form.questions).toHaveLength(2);
-      expect(repo.statusChanges).toHaveLength(0);
-    });
-
-    it('un Formulario inexistente es NOT_FOUND, no un error genérico', async () => {
-      const result = await TestBed.inject(GetFormDetailUseCase).execute('no-existe');
-      expect(result).toEqual({ status: 'NOT_FOUND', message: MSG.notFound });
     });
   });
 

@@ -19,7 +19,7 @@ features/forms/
 │       └── equipment-cascade.rules.ts     # cadena Negocio → Equipo del editor
 ├── application/
 │   ├── use-cases/                         # search, get-detail, change-status, export, load-contexts, load-form-editor, save-form
-│   └── facades/                           # forms.facade (inventario), form-detail.facade (Ver), form-editor.facade (edición)
+│   └── facades/                           # forms.facade (inventario), form-editor.facade (alta, edición y consulta)
 ├── infrastructure/
 │   ├── adapters/form.repository.mock.ts   # MOCK: filtra, ordena, pagina y valida la reactivación
 │   ├── mock/forms.mock-data.ts            # catálogo del demo + 6 Formularios del demo + ~40 generados
@@ -27,7 +27,7 @@ features/forms/
 │   └── providers.ts
 ├── testing/fixtures.ts
 └── ui/
-    ├── pages/                             # forms (inventario), form-detail (Ver), form-editor (alta y edición)
+    ├── pages/                             # forms (inventario), form-editor (alta, edición y Ver)
     └── components/                        # forms-filters, forms-table, form-definition-fields, question-card, site-config
 ```
 
@@ -50,3 +50,4 @@ features/forms/
 - **Código Variable.** No existe en el modelo de pantalla. Las Preguntas guardadas se reenvían con su ID, de modo que el servidor conserva el código externo asociado.
 - **Rutas.** `nuevo` y `:id/editar` comparten el mismo componente y el `unsavedChangesGuard`; el parámetro `id` llega por `withComponentInputBinding`.
 - **Compartido nuevo:** `error` en `app-select-field` y estilo `aria-invalid` para `select`.
+- **Ver es el editor en modo consulta.** La ruta `/formularios/:id` carga el mismo componente con `data: { mode: 'view' }`, que llega como `input` por `withComponentInputBinding`. Los controles de datos y Preguntas se deshabilitan con un `<fieldset disabled>`; `question-card` y `site-config` reciben `readOnly` para ocultar las acciones de edición (subir, bajar, duplicar, eliminar, agregar opción, definir y quitar particularidad). Las pestañas por Sede quedan activas. Se reutiliza así la misma presentación que Editar (como el demo) y no hay dos pantallas que mantener alineadas.

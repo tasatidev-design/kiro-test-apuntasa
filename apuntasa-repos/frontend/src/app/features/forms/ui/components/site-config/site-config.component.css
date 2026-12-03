@@ -38,6 +38,15 @@
   font-size: 12px;
   color: var(--nova-muted);
 }
+.lock {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pair.read-only {
+  grid-template-columns: 1fr 1fr;
+}
 .rows {
   margin: 0;
   padding: 0;
