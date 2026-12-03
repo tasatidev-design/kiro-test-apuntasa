@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from '../../core/layout/unsaved-changes.guard';
 import { FORMS_PROVIDERS } from './infrastructure/providers';
 
 /** Un solo contexto de DI para inventario, consulta y edición: comparten el repositorio. */
@@ -16,12 +17,14 @@ export const FORMS_ROUTES: Routes = [
       {
         path: 'nuevo',
         title: 'Nuevo Formulario',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./ui/pages/form-editor/form-editor.component').then((m) => m.FormEditorComponent),
       },
       {
         path: ':id/editar',
         title: 'Editar Formulario',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./ui/pages/form-editor/form-editor.component').then((m) => m.FormEditorComponent),
       },

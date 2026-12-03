@@ -1,6 +1,8 @@
 import {
   FormError,
+  type FormDefinitionInput,
   type FormDetail,
+  type FormEditorCatalog,
   type FormFile,
   type FormFilterContext,
   type FormFilters,
@@ -10,8 +12,11 @@ import {
   type FormSummary,
   type Option,
   type QuestionDefinition,
+  type SaveFormResult,
   type StatusChangeResult,
 } from '../domain/models/form.model';
+import type { FormDraft } from '../domain/models/form-draft.model';
+import { draftFromDetail } from '../domain/rules/form-draft.rules';
 import { FormRepositoryPort } from '../domain/ports/form.repository.port';
 import { matchesFilters } from '../domain/rules/form-filter.rules';
 import { validateActivation } from '../domain/rules/form-activation.rules';
@@ -48,12 +53,18 @@ export function aQuestion(overrides: Partial<QuestionDefinition> = {}): Question
     spec: { min: 90, max: 95 },
     options: [],
     overrides: [],
+    hasResponses: false,
     ...overrides,
   };
 }
 
 export function aDetail(overrides: Partial<FormDetail> = {}): FormDetail {
   return { ...aForm(), questions: [aQuestion()], hasResults: false, ...overrides };
+}
+
+/** Borrador de un Formulario nuevo y válido (Callao, una Pregunta numérica completa). */
+export function aDraft(overrides: Partial<FormDraft> = {}): FormDraft {
+  return { ...draftFromDetail(aDetail(), 'op-1'), id: null, ...overrides };
 }
 
 /** Tres combinaciones: dos de HyAP (Callao y Chimbote) y una de Omega. */
@@ -162,4 +173,59 @@ export class FakeFormRepository extends FormRepositoryPort {
     if (this.exportError) return Promise.reject(this.exportError);
     return Promise.resolve({ fileName: 'formularios.xlsx', blob: new Blob(['x']) });
   }
+
+  catalog: FormEditorCatalog = someCatalog();
+  failCatalog = false;
+  /** Resultado de `saveForm`; `null` guarda de verdad en `forms`. */
+  saveResult: SaveFormResult | null = null;
+  saveError: Error | null = null;
+  readonly saves: FormDefinitionInput[] = [];
+  /** Operaciones aplicadas aunque `saveForm` haya fallado (guardado incierto). */
+  readonly applied = new Map<string, FormDetail>();
+  lookupError: Error | null = null;
+  readonly lookups: string[] = [];
+
+  override getEditorCatalog(): Promise<FormEditorCatalog> {
+    return this.failCatalog ? Promise.reject(new Error('catalog')) : Promise.resolve(this.catalog);
+  }
+  override saveForm(input: FormDefinitionInput): Promise<SaveFormResult> {
+    this.saves.push(input);
+    if (this.saveError) return Promise.reject(this.saveError);
+    if (this.saveResult) return Promise.resolve(this.saveResult);
+    const form = aDetail({ id: input.id ?? 'nuevo', name: input.name });
+    this.applied.set(input.operationId, form);
+    return Promise.resolve({ status: 'OK', form });
+  }
+  override findSavedByOperation(operationId: string): Promise<FormDetail | null> {
+    this.lookups.push(operationId);
+    if (this.lookupError) return Promise.reject(this.lookupError);
+    return Promise.resolve(this.applied.get(operationId) ?? null);
+  }
+}
+
+/** Catálogo del editor: HyAP (Callao, Chimbote) y Omega (Pucusana). */
+export function someCatalog(): FormEditorCatalog {
+  const refs = someContexts();
+  const seen = new Set<string>();
+  const equipment = refs
+    .filter((c) => !seen.has(c.equipment.id) && !!seen.add(c.equipment.id))
+    .map(({ business, category, process, equipment: e }) => ({
+      business,
+      category,
+      process,
+      equipment: e,
+    }));
+  return {
+    equipment,
+    sitesByBusiness: {
+      b1: [opt('s1', 'Callao'), opt('s2', 'Chimbote')],
+      b2: [opt('s3', 'Pucusana')],
+    },
+    formTypes: [opt('CTP', 'CTP'), opt('CTQ', 'CTQ')],
+    units: [
+      { symbol: '°C', name: 'Grado Celsius', group: 'SI' },
+      { symbol: 'kPa', name: 'Kilopascal', group: 'SI' },
+      { symbol: '%', name: 'Porcentaje', group: 'Adimensional' },
+    ],
+  };
 }

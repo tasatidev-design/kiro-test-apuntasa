@@ -1,5 +1,7 @@
 import type {
   FormDetail,
+  FormEditorCatalog,
+  UnitOption,
   FormFilterContext,
   FormStatus,
   NumericRange,
@@ -160,6 +162,7 @@ const num = (
   spec: o.spec ?? null,
   options: [],
   overrides: o.overrides ?? [],
+  hasResponses: false,
 });
 
 const txt = (text: string, required = false): QuestionSeed => ({
@@ -172,6 +175,7 @@ const txt = (text: string, required = false): QuestionSeed => ({
   spec: null,
   options: [],
   overrides: [],
+  hasResponses: false,
 });
 
 const choice = (text: string, labels: readonly string[], required = true): QuestionSeed => ({
@@ -182,8 +186,14 @@ const choice = (text: string, labels: readonly string[], required = true): Quest
   decimals: 0,
   value: null,
   spec: null,
-  options: labels.map((label, index) => ({ id: `o${index + 1}`, label, order: index + 1 })),
+  options: labels.map((label, index) => ({
+    id: `o${index + 1}`,
+    label,
+    order: index + 1,
+    hasResponses: false,
+  })),
   overrides: [],
+  hasResponses: false,
 });
 
 const title = (text: string): QuestionSeed => ({
@@ -196,6 +206,7 @@ const title = (text: string): QuestionSeed => ({
   spec: null,
   options: [],
   overrides: [],
+  hasResponses: false,
 });
 
 const hide = (siteId: string): SiteOverride => ({ siteId, hidden: true, spec: null });
@@ -232,6 +243,18 @@ function findEquipment(business: string, process: string, equipment: string): Eq
   return found;
 }
 
+/** Con Resultados, las Preguntas obligatorias (y sus opciones) ya tienen Respuestas registradas. */
+function withResponses(seed: Seed, q: QuestionSeed, formId: string, i: number): QuestionDefinition {
+  const answered = !!seed.hasResults && q.required && q.kind !== 'TITLE';
+  return {
+    ...q,
+    id: `${formId}-q${i + 1}`,
+    order: i + 1,
+    hasResponses: answered,
+    options: q.options.map((o) => ({ ...o, hasResponses: answered })),
+  };
+}
+
 function toDetail(seed: Seed, index: number): FormDetail {
   const entry = findEquipment(seed.business, seed.process, seed.equipment);
   const formType = FORM_TYPES.find((t) => t.id === seed.typeId);
@@ -255,7 +278,7 @@ function toDetail(seed: Seed, index: number): FormDetail {
     updatedAt: seed.updatedAt,
     status: seed.status,
     hasResults: seed.hasResults ?? false,
-    questions: seed.questions.map((q, i) => ({ ...q, id: `${id}-q${i + 1}`, order: i + 1 })),
+    questions: seed.questions.map((q, i) => withResponses(seed, q, id, i)),
   };
 }
 
@@ -472,4 +495,47 @@ function generatedSeeds(): Seed[] {
 /** Copia nueva en cada llamada: el adaptador la modifica al cambiar estados. */
 export function buildMockForms(): FormDetail[] {
   return [...DEMO_SEEDS, ...generatedSeeds()].map(toDetail);
+}
+
+// ---------- Catálogos del editor ----------
+
+/** Catálogo provisional del demo (reemplazar por el validado por el negocio). */
+export const UNITS: readonly UnitOption[] = [
+  { symbol: '°C', name: 'Grado Celsius', group: 'SI' },
+  { symbol: 'K', name: 'Kelvin', group: 'SI' },
+  { symbol: 'kg', name: 'Kilogramo', group: 'SI' },
+  { symbol: 'g', name: 'Gramo', group: 'SI' },
+  { symbol: 'm', name: 'Metro', group: 'SI' },
+  { symbol: 'mm', name: 'Milímetro', group: 'SI' },
+  { symbol: 'm³', name: 'Metro cúbico', group: 'SI' },
+  { symbol: 'Pa', name: 'Pascal', group: 'SI' },
+  { symbol: 'kPa', name: 'Kilopascal', group: 'SI' },
+  { symbol: 'kg/m³', name: 'Kilogramo por metro cúbico', group: 'SI' },
+  { symbol: 'm³/h', name: 'Metro cúbico por hora', group: 'Uso operativo' },
+  { symbol: 'kg/h', name: 'Kilogramo por hora', group: 'Uso operativo' },
+  { symbol: 'L', name: 'Litro', group: 'Aceptada con SI' },
+  { symbol: '%', name: 'Porcentaje', group: 'Adimensional' },
+  { symbol: 'rpm', name: 'Revoluciones por minuto', group: 'Uso operativo' },
+  { symbol: 'pH', name: 'Índice de acidez (adimensional)', group: 'Adimensional' },
+];
+
+export function buildEditorCatalog(): FormEditorCatalog {
+  const sitesByBusiness: Record<string, Option[]> = {};
+  for (const [businessLabel, sites] of Object.entries(CATALOG)) {
+    sitesByBusiness[slug(businessLabel)] = Object.keys(sites).map((label) => ({
+      id: slug(label),
+      label,
+    }));
+  }
+  return {
+    equipment: EQUIPMENT.map(({ business, category, process, equipment }) => ({
+      business,
+      category,
+      process,
+      equipment,
+    })),
+    sitesByBusiness,
+    formTypes: FORM_TYPES,
+    units: UNITS,
+  };
 }

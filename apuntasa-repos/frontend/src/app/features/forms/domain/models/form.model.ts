@@ -83,6 +83,8 @@ export interface QuestionOption {
   readonly id: string;
   readonly label: string;
   readonly order: number;
+  /** Con Respuestas registradas no puede eliminarse físicamente (MSG-065). */
+  readonly hasResponses: boolean;
 }
 
 export interface QuestionDefinition {
@@ -100,6 +102,8 @@ export interface QuestionDefinition {
   readonly spec: NumericRange | null;
   readonly options: readonly QuestionOption[];
   readonly overrides: readonly SiteOverride[];
+  /** Con Respuestas registradas no puede eliminarse físicamente ni cambiar su Unidad (MSG-064, MSG-010). */
+  readonly hasResponses: boolean;
 }
 
 export interface FormDetail extends FormSummary {
@@ -118,6 +122,63 @@ export type StatusChangeResult =
   | { readonly status: 'DUPLICATE_NAME'; readonly other: FormSummary }
   /** Sin Sede disponible o sin Pregunta visible que admita Respuesta en alguna Sede (RN-045). */
   | { readonly status: 'INVALID_STRUCTURE' };
+
+// ---------- Edición ----------
+/** Unidad del catálogo. El símbolo identifica la Unidad. */
+export interface UnitOption {
+  readonly symbol: string;
+  readonly name: string;
+  readonly group: string;
+}
+/** Cadena Negocio → Categoría → Proceso → Equipo (RN-031: el Formulario nace asociado a un Equipo). */
+export interface EquipmentRef {
+  readonly business: Option;
+  readonly category: Option;
+  readonly process: Option;
+  readonly equipment: Option;
+}
+export interface FormEditorCatalog {
+  readonly equipment: readonly EquipmentRef[];
+  /** Sedes del Negocio donde puede aplicarse un Formulario. */
+  readonly sitesByBusiness: Readonly<Record<string, readonly Option[]>>;
+  readonly formTypes: readonly Option[];
+  readonly units: readonly UnitOption[];
+}
+export interface QuestionInput {
+  /** `null` si la Pregunta es nueva; el servidor asigna su ID interno. */
+  readonly id: string | null;
+  readonly text: string;
+  readonly kind: QuestionKind;
+  readonly required: boolean;
+  readonly unit: string | null;
+  readonly decimals: 0 | 1 | 2;
+  readonly value: NumericRange | null;
+  readonly spec: NumericRange | null;
+  readonly options: readonly { readonly id: string | null; readonly label: string }[];
+  readonly overrides: readonly SiteOverride[];
+}
+/** Definición completa a guardar. El orden de las Preguntas y opciones es el de las listas. */
+export interface FormDefinitionInput {
+  readonly id: string | null;
+  /** Identifica la operación: reintentar el mismo guardado no crea otra identidad (FE-06). */
+  readonly operationId: string;
+  readonly name: string;
+  readonly equipmentId: string;
+  readonly formTypeId: string;
+  readonly siteIds: readonly string[];
+  readonly questions: readonly QuestionInput[];
+}
+export type SaveFormResult =
+  | { readonly status: 'OK'; readonly form: FormDetail }
+  | { readonly status: 'OVERLAP'; readonly other: FormSummary; readonly sites: readonly Option[] }
+  | { readonly status: 'DUPLICATE_NAME'; readonly other: FormSummary }
+  | { readonly status: 'INVALID_STRUCTURE' }
+  /** La definición tiene Resultados y el cambio altera su significado (MSG-010). */
+  | { readonly status: 'LOCKED' }
+  /** Un Formulario guardado no cambia de Equipo (MSG-082). */
+  | { readonly status: 'EQUIPMENT_LOCKED' }
+  /** Se intentó eliminar una Pregunta u opción con Respuestas (MSG-064, MSG-065). */
+  | { readonly status: 'RESPONSES'; readonly element: 'QUESTION' | 'OPTION' };
 
 export type FormErrorKind = 'FORBIDDEN' | 'NOT_FOUND' | 'FAILED';
 

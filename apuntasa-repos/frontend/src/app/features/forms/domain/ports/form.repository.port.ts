@@ -1,5 +1,8 @@
 import type {
+  FormDefinitionInput,
   FormDetail,
+  FormEditorCatalog,
+  SaveFormResult,
   FormFile,
   FormFilterContext,
   FormFilters,
@@ -28,4 +31,13 @@ export abstract class FormRepositoryPort {
 
   /** Archivo con todos los Formularios del criterio, no solo la página. */
   abstract exportAll(filters: FormFilters): Promise<FormFile>;
+  /** Catálogos del editor: cadena Equipo, Sedes por Negocio, Tipos y Unidades. */
+  abstract getEditorCatalog(): Promise<FormEditorCatalog>;
+  /**
+   * Crea o modifica la definición completa. El servidor revalida todo: permisos, rangos,
+   * bloqueos con Resultados, estructura, superposición y nombre. Es idempotente por `operationId`.
+   */
+  abstract saveForm(input: FormDefinitionInput): Promise<SaveFormResult>;
+  /** Recupera el resultado de una operación de guardado incierta, o `null` si no se aplicó (FE-06). */
+  abstract findSavedByOperation(operationId: string): Promise<FormDetail | null>;
 }

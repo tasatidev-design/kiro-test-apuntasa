@@ -1,0 +1,274 @@
+@let q = question();
+<article class="question" [attr.aria-label]="'Pregunta ' + (index() + 1)">
+  <header class="q-head">
+    <span class="q-index" aria-hidden="true">{{ index() + 1 }}</span>
+    <div class="field q-text">
+      <label [for]="'q-text-' + id()">{{ isTitle() ? 'Título / División *' : 'Pregunta *' }}</label>
+      <input
+        [id]="'q-text-' + id()"
+        type="text"
+        autocomplete="off"
+        [placeholder]="isTitle() ? 'Escriba el título o la división' : 'Escriba una pregunta'"
+        [value]="q.text"
+        [attr.aria-invalid]="textError() ? 'true' : null"
+        [attr.aria-describedby]="textError() ? 'q-text-' + id() + '-error' : null"
+        (input)="onText($event)"
+      />
+      @if (textError(); as text) {
+        <p class="field-error" [id]="'q-text-' + id() + '-error'">{{ text }}</p>
+      }
+    </div>
+    <div class="field q-kind">
+      <label [for]="'q-kind-' + id()">Tipo de pregunta *</label>
+      <select [id]="'q-kind-' + id()" [disabled]="structureLocked()" (change)="onKind($event)">
+        @for (kind of kinds; track kind.value) {
+          <option [value]="kind.value" [selected]="kind.value === q.kind">{{ kind.label }}</option>
+        }
+      </select>
+    </div>
+    <div
+      class="q-actions"
+      role="group"
+      [attr.aria-label]="'Acciones de la pregunta ' + (index() + 1)"
+    >
+      <button
+        class="icon-btn"
+        type="button"
+        title="Subir"
+        aria-label="Subir pregunta"
+        [disabled]="index() === 0"
+        (click)="move.emit(-1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 19V5m-6 6 6-6 6 6" />
+        </svg>
+      </button>
+      <button
+        class="icon-btn"
+        type="button"
+        title="Bajar"
+        aria-label="Bajar pregunta"
+        [disabled]="index() === count() - 1"
+        (click)="move.emit(1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 5v14m-6-6 6 6 6-6" />
+        </svg>
+      </button>
+      <button class="btn btn-secondary compact" type="button" (click)="duplicate.emit()">
+        Duplicar
+      </button>
+      <button class="btn btn-secondary compact danger" type="button" (click)="remove.emit()">
+        Eliminar
+      </button>
+    </div>
+  </header>
+
+  @if (removeError(); as text) {
+    <p class="notice" role="alert">{{ text }}</p>
+  }
+
+  @if (!isTitle()) {
+    <label class="required">
+      <input
+        type="checkbox"
+        [checked]="q.required"
+        [disabled]="structureLocked()"
+        (change)="onRequired($event)"
+      />
+      Respuesta obligatoria
+    </label>
+  }
+
+  @if (isNumeric()) {
+    <div class="numeric">
+      <div class="field">
+        <label [for]="'q-dec-' + id()">Formato numérico</label>
+        <select [id]="'q-dec-' + id()" (change)="onDecimals($event)">
+          @for (d of decimalOptions; track d.value) {
+            <option [value]="d.value" [selected]="d.value === q.decimals">{{ d.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label [for]="'q-unit-' + id()">Unidad de medida *</label>
+        <select
+          [id]="'q-unit-' + id()"
+          [disabled]="unitLocked()"
+          [attr.aria-invalid]="unitError() ? 'true' : null"
+          [attr.aria-describedby]="unitError() ? 'q-unit-' + id() + '-error' : null"
+          (change)="onUnit($event)"
+        >
+          <option value="" [selected]="!q.unit">Seleccione unidad</option>
+          @for (u of units(); track u.symbol) {
+            <option [value]="u.symbol" [selected]="u.symbol === q.unit">
+              {{ u.symbol }} — {{ u.name }}
+            </option>
+          }
+        </select>
+        @if (unitError(); as text) {
+          <p class="field-error" [id]="'q-unit-' + id() + '-error'">{{ text }}</p>
+        } @else if (unitLocked()) {
+          <p class="field-hint">{{ lockedMessage }}</p>
+        }
+      </div>
+      <fieldset class="range">
+        <legend>Rango de Valor *</legend>
+        <div class="pair">
+          <div class="field">
+            <label [for]="'q-vmin-' + id()">Mínimo</label>
+            <input
+              [id]="'q-vmin-' + id()"
+              type="number"
+              step="any"
+              [value]="q.value.min ?? ''"
+              [attr.aria-invalid]="valueError() ? 'true' : null"
+              [attr.aria-describedby]="valueError() ? 'q-value-' + id() + '-error' : null"
+              (input)="onValue('min', $event)"
+            />
+          </div>
+          <div class="field">
+            <label [for]="'q-vmax-' + id()">Máximo</label>
+            <input
+              [id]="'q-vmax-' + id()"
+              type="number"
+              step="any"
+              [value]="q.value.max ?? ''"
+              [attr.aria-invalid]="valueError() ? 'true' : null"
+              (input)="onValue('max', $event)"
+            />
+          </div>
+        </div>
+        @if (valueError(); as text) {
+          <p class="field-error" [id]="'q-value-' + id() + '-error'">{{ text }}</p>
+        } @else {
+          <p class="field-hint">Aplica a todas las Sedes. Límite que bloquea el registro.</p>
+        }
+      </fieldset>
+      <fieldset class="range">
+        <legend>Rango de Especificación · General</legend>
+        <div class="pair">
+          <div class="field">
+            <label [for]="'q-smin-' + id()">Mínimo</label>
+            <input
+              [id]="'q-smin-' + id()"
+              type="number"
+              step="any"
+              [value]="q.spec.min ?? ''"
+              [attr.aria-invalid]="specError() ? 'true' : null"
+              [attr.aria-describedby]="specError() ? 'q-spec-' + id() + '-error' : null"
+              (input)="onSpec('min', $event)"
+            />
+          </div>
+          <div class="field">
+            <label [for]="'q-smax-' + id()">Máximo</label>
+            <input
+              [id]="'q-smax-' + id()"
+              type="number"
+              step="any"
+              [value]="q.spec.max ?? ''"
+              [attr.aria-invalid]="specError() ? 'true' : null"
+              (input)="onSpec('max', $event)"
+            />
+          </div>
+        </div>
+        @if (specError(); as text) {
+          <p class="field-error" [id]="'q-spec-' + id() + '-error'">{{ text }}</p>
+        } @else {
+          <p class="field-hint">Opcional. Advierte sin bloquear; debe quedar dentro del Valor.</p>
+        }
+      </fieldset>
+    </div>
+  }
+
+  @if (isChoice()) {
+    <div class="options">
+      <h3 class="options-title">Opciones de respuesta *</h3>
+      @for (option of q.options; track option.key; let i = $index; let last = $last) {
+        <div class="option-row">
+          <div class="field">
+            <label class="sr-only" [for]="'q-opt-' + option.key">Opción {{ i + 1 }}</label>
+            <input
+              [id]="'q-opt-' + option.key"
+              type="text"
+              autocomplete="off"
+              [placeholder]="'Opción ' + (i + 1)"
+              [value]="option.label"
+              [attr.aria-invalid]="optionError(option.key) ? 'true' : null"
+              [attr.aria-describedby]="
+                optionError(option.key) ? 'q-opt-' + option.key + '-error' : null
+              "
+              (input)="onOption(option.key, $event)"
+            />
+          </div>
+          <button
+            class="icon-btn"
+            type="button"
+            aria-label="Subir opción"
+            [disabled]="i === 0"
+            (click)="optionMove.emit({ optionKey: option.key, delta: -1 })"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 19V5m-6 6 6-6 6 6" />
+            </svg>
+          </button>
+          <button
+            class="icon-btn"
+            type="button"
+            aria-label="Bajar opción"
+            [disabled]="last"
+            (click)="optionMove.emit({ optionKey: option.key, delta: 1 })"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 5v14m-6-6 6 6 6-6" />
+            </svg>
+          </button>
+          <button
+            class="icon-btn danger"
+            type="button"
+            aria-label="Eliminar opción"
+            (click)="optionRemove.emit(option.key)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        @if (optionError(option.key); as text) {
+          <p class="field-error" [id]="'q-opt-' + option.key + '-error'">{{ text }}</p>
+        }
+        @if (optionRemoveError(option.key); as text) {
+          <p class="notice" role="alert">{{ text }}</p>
+        }
+      } @empty {
+        <p class="field-hint">Aún no hay opciones.</p>
+      }
+      @if (optionsError(); as text) {
+        <p class="field-error" role="alert">{{ text }}</p>
+      }
+      <button
+        class="btn btn-secondary compact"
+        type="button"
+        [disabled]="structureLocked()"
+        (click)="optionAdd.emit()"
+      >
+        + Agregar opción
+      </button>
+    </div>
+  }
+
+  @if (!isNumeric() && !isChoice() && !isTitle()) {
+    <p class="field-hint">Respuesta de texto libre.</p>
+  }
+  @if (isTitle()) {
+    <p class="field-hint">Divide el formulario en secciones. No solicita una respuesta.</p>
+  }
+
+  @if (siteSummary().length > 0) {
+    <ul class="site-summary" aria-label="Particularidades por Sede">
+      @for (text of siteSummary(); track text) {
+        <li class="chip">{{ text }}</li>
+      }
+    </ul>
+  }
+</article>

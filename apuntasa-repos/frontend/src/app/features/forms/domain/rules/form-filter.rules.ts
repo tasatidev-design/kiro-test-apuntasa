@@ -6,7 +6,7 @@ import {
   type FacetAccessors,
   type FacetOption,
 } from '../../../../shared/util/facets';
-import type { FormFilterContext, FormFilters, FormSummary } from '../models/form.model';
+import type { FormFilterContext, FormFilters, FormSummary, Option } from '../models/form.model';
 
 export type FormContextKey =
   'businessId' | 'siteId' | 'categoryId' | 'processId' | 'equipmentId' | 'formTypeId';
@@ -61,8 +61,8 @@ export function optionsFor(
  * Dos Equipos pueden llamarse igual en Procesos distintos («Equipo 01»). Cuando sus nombres
  * coinciden dentro de la lista, se les añade el Proceso para poder distinguirlos.
  */
-function distinguishEquipment(
-  contexts: readonly FormFilterContext[],
+export function distinguishEquipment(
+  contexts: readonly { readonly equipment: Option; readonly process: Option }[],
   options: readonly FacetOption[],
 ): FacetOption[] {
   const counts = new Map<string, number>();

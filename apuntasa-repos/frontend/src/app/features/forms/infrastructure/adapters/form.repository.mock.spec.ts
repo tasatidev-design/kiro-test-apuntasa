@@ -2,7 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { strFromU8, unzipSync } from 'fflate';
 import { Clock } from '../../../../core/time/clock';
 import { FixedClock } from '../../../../core/time/fixed-clock.testing';
-import { FormError, type FormSummary } from '../../domain/models/form.model';
+import {
+  FormError,
+  type FormDefinitionInput,
+  type FormSummary,
+  type QuestionInput,
+} from '../../domain/models/form.model';
 import { findDuplicateName, findOverlap } from '../../domain/rules/form-activation.rules';
 import { defaultFilters } from '../../testing/fixtures';
 import { buildMockForms } from '../mock/forms.mock-data';
@@ -165,6 +170,263 @@ describe('FormRepositoryMock', () => {
       expect(strFromU8(files['xl/worksheets/sheet2.xml'] ?? new Uint8Array())).toContain(
         '>Inactivo<',
       );
+    });
+  });
+
+  describe('guardado de definiciones', () => {
+    const question = (overrides: Partial<QuestionInput> = {}): QuestionInput => ({
+      id: null,
+      text: 'Temperatura',
+      kind: 'NUMERIC',
+      required: true,
+      unit: '°C',
+      decimals: 1,
+      value: { min: 0, max: 100 },
+      spec: null,
+      options: [],
+      overrides: [],
+      ...overrides,
+    });
+    let seq = 0;
+    const equipmentId = async (process: string, equipment: string): Promise<string> => {
+      const catalog = await repo.getEditorCatalog();
+      const found = catalog.equipment.find(
+        (e) => e.process.label === process && e.equipment.label === equipment,
+      );
+      if (!found) throw new Error(`Sin Equipo ${equipment}`);
+      return found.equipment.id;
+    };
+    const input = async (
+      overrides: Partial<FormDefinitionInput> = {},
+    ): Promise<FormDefinitionInput> => ({
+      id: null,
+      operationId: `op-${++seq}`,
+      name: 'Formulario nuevo',
+      equipmentId: await equipmentId('Descarga', 'Tolva 01'),
+      formTypeId: 'CTP',
+      siteIds: ['pisco'],
+      questions: [question()],
+      ...overrides,
+    });
+
+    it('el catálogo ofrece Equipos, Sedes por Negocio, Tipos y Unidades', async () => {
+      const catalog = await repo.getEditorCatalog();
+      expect(catalog.sitesByBusiness['hyap']?.map((s) => s.label)).toEqual([
+        'Callao',
+        'Chimbote',
+        'Pisco',
+        'Supe',
+      ]);
+      expect(catalog.sitesByBusiness['omega']?.map((s) => s.label)).toEqual(['Pucusana']);
+      expect(catalog.formTypes.map((t) => t.label)).toEqual([
+        'CTP',
+        'CTQ',
+        'Pruebas',
+        'Reg. PROD.',
+      ]);
+      expect(catalog.units.map((u) => u.symbol)).toContain('°C');
+    });
+
+    it('crea un Formulario ACTIVO con ID propio, Equipo, Sedes y Preguntas con ID interno', async () => {
+      const result = await repo.saveForm(await input());
+      expect(result.status).toBe('OK');
+      if (result.status !== 'OK') return;
+      expect(result.form).toMatchObject({
+        name: 'Formulario nuevo',
+        status: 'ACTIVE',
+        hasResults: false,
+        updatedAt: '2026-09-08',
+      });
+      expect(result.form.business.label).toBe('HyAP');
+      expect(result.form.sites.map((s) => s.label)).toEqual(['Pisco']);
+      expect(result.form.questions[0]?.id).toBeTruthy();
+      expect((await repo.getDetail(result.form.id)).name).toBe('Formulario nuevo');
+    });
+
+    it('el Formulario nuevo aparece en el inventario y en los filtros de su Sede', async () => {
+      const equipment = await equipmentId('Descarga', 'Tolva 01');
+      await repo.saveForm(await input({ siteIds: ['supe'] }));
+      const { rows } = await repo.search(defaultFilters({ name: 'Formulario nuevo' }), {
+        page: 1,
+        pageSize: 10,
+      });
+      expect(rows).toHaveLength(1);
+      const contexts = await repo.getFilterContexts();
+      expect(contexts.some((c) => c.site.id === 'supe' && c.equipment.id === equipment)).toBe(true);
+    });
+
+    it('reintentar la misma operación no crea otra identidad (FE-06)', async () => {
+      const first = await input();
+      const a = await repo.saveForm(first);
+      const b = await repo.saveForm(first);
+      expect(a.status === 'OK' && b.status === 'OK' && a.form.id === b.form.id).toBe(true);
+      const { total } = await repo.search(defaultFilters({ name: 'Formulario nuevo' }), {
+        page: 1,
+        pageSize: 10,
+      });
+      expect(total).toBe(1);
+      expect((await repo.findSavedByOperation(first.operationId))?.id).toBe(
+        a.status === 'OK' ? a.form.id : '',
+      );
+      expect(await repo.findSavedByOperation('desconocida')).toBeNull();
+    });
+
+    it('edita conservando identidad y asignando ID interno solo a lo nuevo', async () => {
+      const summary = await find('Control Omega');
+      const before = await repo.getDetail(summary.id);
+      const kept = before.questions[0]!;
+      const result = await repo.saveForm(
+        await input({
+          id: summary.id,
+          name: 'Control Omega v2',
+          equipmentId: before.equipment.id,
+          siteIds: ['pucusana'],
+          questions: [
+            question({ id: kept.id, text: kept.text, unit: kept.unit }),
+            question({ text: 'Nueva' }),
+          ],
+        }),
+      );
+      expect(result.status).toBe('OK');
+      if (result.status !== 'OK') return;
+      expect(result.form.id).toBe(summary.id);
+      expect(result.form.questions[0]?.id).toBe(kept.id);
+      expect(result.form.questions[1]?.id).not.toBe(kept.id);
+      expect(result.form.questions.map((q) => q.order)).toEqual([1, 2]);
+      expect((await find('Control Omega v2')).id).toBe(summary.id);
+    });
+
+    it('rechaza la superposición con otro ACTIVO del mismo Equipo, Tipo y Sede (MSG-015)', async () => {
+      const result = await repo.saveForm(
+        await input({
+          equipmentId: await equipmentId('Secado', 'Secador 01'),
+          siteIds: ['callao'],
+        }),
+      );
+      expect(result.status).toBe('OVERLAP');
+      if (result.status === 'OVERLAP') {
+        expect(result.other.name).toBe('Control de Temperatura Secado');
+        expect(result.sites.map((s) => s.label)).toEqual(['Callao']);
+      }
+    });
+
+    it('admite Sedes disjuntas con nombres distintos (CA-025)', async () => {
+      const result = await repo.saveForm(
+        await input({
+          equipmentId: await equipmentId('Secado', 'Secador 01'),
+          siteIds: ['supe'],
+        }),
+      );
+      expect(result.status).toBe('OK');
+    });
+
+    it('rechaza el mismo Nombre para un mismo Equipo y Tipo aunque las Sedes sean disjuntas (MSG-005)', async () => {
+      const result = await repo.saveForm(
+        await input({
+          name: 'control de temperatura secado',
+          equipmentId: await equipmentId('Secado', 'Secador 01'),
+          siteIds: ['supe'],
+        }),
+      );
+      expect(result.status).toBe('DUPLICATE_NAME');
+    });
+
+    it('rechaza un Formulario activo sin Pregunta que admita Respuesta (MSG-080)', async () => {
+      const result = await repo.saveForm(
+        await input({ questions: [question({ kind: 'TITLE', unit: null, value: null })] }),
+      );
+      expect(result.status).toBe('INVALID_STRUCTURE');
+    });
+
+    it('una Pregunta oculta en una Sede no cuenta para esa Sede (RN-045)', async () => {
+      const result = await repo.saveForm(
+        await input({
+          siteIds: ['pisco', 'supe'],
+          questions: [question({ overrides: [{ siteId: 'supe', hidden: true, spec: null }] })],
+        }),
+      );
+      expect(result.status).toBe('INVALID_STRUCTURE');
+    });
+
+    it('no acepta Sedes de otro Negocio ni Equipos inexistentes', async () => {
+      await expect(repo.saveForm(await input({ siteIds: ['pucusana'] }))).rejects.toBeInstanceOf(
+        FormError,
+      );
+      await expect(repo.saveForm(await input({ equipmentId: 'no-existe' }))).rejects.toBeInstanceOf(
+        FormError,
+      );
+    });
+
+    it('un Formulario inexistente es NOT_FOUND', async () => {
+      await expect(repo.saveForm(await input({ id: 'zzz' }))).rejects.toMatchObject({
+        kind: 'NOT_FOUND',
+      });
+    });
+
+    describe('con Resultados', () => {
+      const edit = async (change: (d: FormDefinitionInput) => FormDefinitionInput) => {
+        const summary = await find('Calidad de Queque');
+        const detail = await repo.getDetail(summary.id);
+        const base: FormDefinitionInput = {
+          id: detail.id,
+          operationId: `op-${++seq}`,
+          name: detail.name,
+          equipmentId: detail.equipment.id,
+          formTypeId: detail.formType.id,
+          siteIds: detail.sites.map((s) => s.id),
+          questions: detail.questions.map((q) => ({
+            id: q.id,
+            text: q.text,
+            kind: q.kind,
+            required: q.required,
+            unit: q.unit,
+            decimals: q.decimals,
+            value: q.value,
+            spec: q.spec,
+            options: q.options.map((o) => ({ id: o.id, label: o.label })),
+            overrides: q.overrides,
+          })),
+        };
+        return repo.saveForm(change(base));
+      };
+
+      it('el Equipo no cambia (MSG-082)', async () => {
+        const result = await edit((d) => ({ ...d, equipmentId: 'otro' }));
+        expect(result.status).toBe('EQUIPMENT_LOCKED');
+      });
+
+      it('el Tipo no cambia (MSG-010)', async () => {
+        expect((await edit((d) => ({ ...d, formTypeId: 'CTP' }))).status).toBe('LOCKED');
+      });
+
+      it('una Pregunta con Respuestas no se elimina (MSG-064)', async () => {
+        const result = await edit((d) => ({ ...d, questions: d.questions.slice(1) }));
+        expect(result).toEqual({ status: 'RESPONSES', element: 'QUESTION' });
+      });
+
+      it('la Unidad de una Pregunta con Respuestas no cambia (CA-020)', async () => {
+        const result = await edit((d) => ({
+          ...d,
+          questions: d.questions.map((q, i) => (i === 0 ? { ...q, unit: 'kg' } : q)),
+        }));
+        expect(result.status).toBe('LOCKED');
+      });
+
+      it('el nombre, el orden y los rangos sí cambian (CA-005, CA-045)', async () => {
+        const result = await edit((d) => ({
+          ...d,
+          name: 'Calidad de Queque 2',
+          questions: [...d.questions]
+            .reverse()
+            .map((q, i) => (i === 0 ? { ...q, value: { min: 0, max: 99 } } : q)),
+        }));
+        expect(result.status).toBe('OK');
+        if (result.status === 'OK') {
+          expect(result.form.hasResults).toBe(true);
+          expect(result.form.questions[0]?.value).toEqual({ min: 0, max: 99 });
+          expect(result.form.questions).toHaveLength(6);
+        }
+      });
     });
   });
 });

@@ -14,12 +14,16 @@
 - [ ] FM-017 en el servidor: revalidación de permisos y auditoría (BC05)
 - [ ] Adaptador HTTP y tipos generados desde el OpenAPI del backend
 
-## Parte 2: editor de alta y edición (pendiente)
+## Parte 2: editor de alta y edición
 
-- [ ] Datos del Formulario: Nombre, Negocio, Categoría, Proceso, Equipo, Tipo y Sedes de aplicación
-- [ ] Constructor de Preguntas: Numérico, Texto, Opción Múltiple y Título/División
-- [ ] Rango de Valor (RN-007), Especificación, Unidad y formato decimal
-- [ ] Configuración por Sede: ocultar Pregunta y Especificación propia
-- [ ] Bloqueos de FA-01.3 con Resultados registrados (MSG-010) y confirmación FA-03 (MSG-077)
-- [ ] Validaciones MSG-011 a 014, 055, 064, 065 y 067 a 069
-- [ ] Salida con cambios sin guardar (`unsavedChangesGuard`)
+- [x] Dominio: borrador, edición inmutable, validación completa, bloqueos con Resultados y cadena de Equipo
+- [x] Puerto y mock: catálogo del editor, guardado idempotente y reglas del servidor (superposición, nombre, estructura, bloqueos)
+- [x] Aplicación: casos de uso de carga y guardado, y facade con descarte, guardado incierto y confirmaciones
+- [x] UI: datos del Formulario, tarjetas de Pregunta (cuatro tipos, opciones, rangos) y configuración por Sede
+- [x] Rutas `nuevo` y `:id/editar` con `unsavedChangesGuard`
+- [x] Pruebas de ED-001 a ED-019
+- [x] Verificación visual (1440 y 390 px) y flujo de alta de extremo a extremo
+- [ ] ED-020 en el servidor: concurrencia de activaciones, auditoría con anterior/nuevo, reutilizar la aplicación de una Sede reincorporada y límites originales de las Respuestas (RN-042)
+- [ ] Inactivar una Pregunta u opción con Respuestas (hoy solo se informa MSG-064 y MSG-065)
+- [ ] Validar con el equipo funcional si «Configurar sedes» debe seguir también como acción del inventario (Fig. 9.9)
+- [ ] Validar con el equipo funcional el mínimo de opciones de una Opción múltiple

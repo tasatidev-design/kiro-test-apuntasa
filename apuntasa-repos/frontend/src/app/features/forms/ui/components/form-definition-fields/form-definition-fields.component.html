@@ -1,0 +1,95 @@
+<section class="card definition" aria-labelledby="def-title">
+  <h2 class="section-title first" id="def-title">1. Datos del Formulario</h2>
+  <div class="grid">
+    <div class="field name">
+      <label for="form-name">Nombre del Formulario *</label>
+      <input
+        id="form-name"
+        type="text"
+        autocomplete="off"
+        placeholder="Escriba el nombre del formulario"
+        [value]="draft().name"
+        [attr.aria-invalid]="nameError() ? 'true' : null"
+        [attr.aria-describedby]="nameError() ? 'form-name-error' : null"
+        (input)="name($event)"
+      />
+      @if (nameError(); as text) {
+        <p class="field-error" id="form-name-error">{{ text }}</p>
+      }
+    </div>
+    <app-select-field
+      label="Negocio *"
+      placeholder="Seleccione"
+      [options]="businesses()"
+      [value]="draft().businessId"
+      [disabled]="equipmentLocked()"
+      (valueChange)="context('businessId', $event)"
+    />
+    <app-select-field
+      label="Categoría de Proceso *"
+      placeholder="Seleccione"
+      [options]="categories()"
+      [value]="draft().categoryId"
+      [disabled]="equipmentLocked()"
+      (valueChange)="context('categoryId', $event)"
+    />
+    <app-select-field
+      label="Proceso *"
+      placeholder="Seleccione"
+      [options]="processes()"
+      [value]="draft().processId"
+      [disabled]="equipmentLocked()"
+      (valueChange)="context('processId', $event)"
+    />
+    <app-select-field
+      label="Equipo *"
+      placeholder="Seleccione"
+      [options]="equipment()"
+      [value]="draft().equipmentId"
+      [disabled]="equipmentLocked()"
+      [hint]="lockedHint()"
+      [error]="equipmentError()"
+      (valueChange)="context('equipmentId', $event)"
+    />
+    <app-select-field
+      label="Tipo de Formulario *"
+      placeholder="Seleccione"
+      [options]="types()"
+      [value]="draft().formTypeId"
+      [disabled]="formTypeLocked()"
+      [hint]="typeHint()"
+      [error]="typeError()"
+      (valueChange)="formTypeChange.emit($event)"
+    />
+  </div>
+  <p class="note">
+    <b>Reglas de asociación:</b> el Formulario se crea a nivel de <b>Equipo</b>. CTP, CTQ, Pruebas y
+    Reg. PROD. son un catálogo transversal. Para una misma combinación
+    <b>Equipo + Sede + Tipo de Formulario</b> debe existir como máximo un Formulario ACTIVO
+    aplicable.
+  </p>
+  <fieldset class="sites" [class.invalid]="sitesError()">
+    <legend>Aplica en las Sedes *</legend>
+    <p class="help">Seleccione una o varias Sedes del Negocio donde aplicará el Formulario.</p>
+    @if (availableSites().length === 0) {
+      <p class="help">Seleccione primero un Negocio.</p>
+    } @else {
+      <div class="site-options">
+        @for (site of availableSites(); track site.id) {
+          <label class="site-check">
+            <input
+              type="checkbox"
+              [checked]="isSelected(site.id)"
+              [attr.aria-invalid]="sitesError() ? 'true' : null"
+              (change)="siteToggle.emit(site.id)"
+            />
+            {{ site.label }}
+          </label>
+        }
+      </div>
+    }
+    @if (sitesError(); as text) {
+      <p class="field-error" role="alert">{{ text }}</p>
+    }
+  </fieldset>
+</section>

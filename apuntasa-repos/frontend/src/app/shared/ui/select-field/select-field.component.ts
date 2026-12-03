@@ -16,7 +16,8 @@ let nextId = 0;
       <select
         [id]="id"
         [disabled]="disabled()"
-        [attr.aria-describedby]="hint() ? id + '-hint' : null"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-describedby]="error() ? id + '-error' : hint() ? id + '-hint' : null"
         (change)="onChange($event)"
       >
         @if (placeholder(); as text) {
@@ -28,7 +29,9 @@ let nextId = 0;
           </option>
         }
       </select>
-      @if (hint(); as text) {
+      @if (error(); as text) {
+        <p class="field-error" [id]="id + '-error'">{{ text }}</p>
+      } @else if (hint(); as text) {
         <p class="field-hint" [id]="id + '-hint'">{{ text }}</p>
       }
     </div>
@@ -45,6 +48,8 @@ export class SelectFieldComponent {
   readonly placeholder = input<string | null>(null);
   /** Texto de ayuda bajo el control. */
   readonly hint = input<string | null>(null);
+  /** Mensaje de error bajo el control; reemplaza a la ayuda mientras exista. */
+  readonly error = input<string | null>(null);
 
   protected readonly id = `select-field-${nextId++}`;
   protected readonly hasOptions = computed(() => this.options().length > 0);

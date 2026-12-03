@@ -6,15 +6,15 @@ Fuentes: `documentos/specs/` (desglose del Documento Funcional V4.2.0) y el HTML
 
 ## Hoja de ruta de vistas
 
-| Orden | Vista (demo)           | Feature (código) | Ruta           | Casos de uso                               | Figuras (spec ui)     | Estado                                 |
-| ----- | ---------------------- | ---------------- | -------------- | ------------------------------------------ | --------------------- | -------------------------------------- |
-| 0     | Shell y navegación     | `core/layout`    | —              | RN-001, RN-002, RNF-009                    | 9.1, 9.18             | Hecho                                  |
-| 1     | Gráficos de Control    | `control-charts` | `/graficos`    | CU-CD-07, CU-BC03-04                       | 9.2, 9.3              | Hecho (mock)                           |
-| 2     | Ingreso de Resultados  | `results-entry`  | `/ingreso`     | CU-CD-03, CU-CD-04, CU-BC03-01, CU-BC03-02 | 9.4 a 9.7, 9.16, 9.17 | Hecho (mock)                           |
-| 3     | Descarga de Reportes   | `reports`        | `/reportes`    | CU-CD-06, CU-BC03-03                       | 9.8                   | Hecho (mock)                           |
-| 4     | Gestión de Formularios | `forms`          | `/formularios` | CU-BC02-01                                 | 9.9 a 9.11            | Parte 1 hecha (mock); editor pendiente |
-| 5     | Gestión de Servicios   | `services`       | `/servicios`   | CU-BC01-01, 04, 05, 06, 08; CU-BC05-02     | 9.12 a 9.14           | Provisional                            |
-| 6     | Configurar Accesos     | `access-scope`   | `/accesos`     | CU-BC04-01                                 | 9.15                  | Provisional                            |
+| Orden | Vista (demo)           | Feature (código) | Ruta           | Casos de uso                               | Figuras (spec ui)     | Estado       |
+| ----- | ---------------------- | ---------------- | -------------- | ------------------------------------------ | --------------------- | ------------ |
+| 0     | Shell y navegación     | `core/layout`    | —              | RN-001, RN-002, RNF-009                    | 9.1, 9.18             | Hecho        |
+| 1     | Gráficos de Control    | `control-charts` | `/graficos`    | CU-CD-07, CU-BC03-04                       | 9.2, 9.3              | Hecho (mock) |
+| 2     | Ingreso de Resultados  | `results-entry`  | `/ingreso`     | CU-CD-03, CU-CD-04, CU-BC03-01, CU-BC03-02 | 9.4 a 9.7, 9.16, 9.17 | Hecho (mock) |
+| 3     | Descarga de Reportes   | `reports`        | `/reportes`    | CU-CD-06, CU-BC03-03                       | 9.8                   | Hecho (mock) |
+| 4     | Gestión de Formularios | `forms`          | `/formularios` | CU-BC02-01                                 | 9.9 a 9.11            | Hecho (mock) |
+| 5     | Gestión de Servicios   | `services`       | `/servicios`   | CU-BC01-01, 04, 05, 06, 08; CU-BC05-02     | 9.12 a 9.14           | Provisional  |
+| 6     | Configurar Accesos     | `access-scope`   | `/accesos`     | CU-BC04-01                                 | 9.15                  | Provisional  |
 
 ## Convenciones
 

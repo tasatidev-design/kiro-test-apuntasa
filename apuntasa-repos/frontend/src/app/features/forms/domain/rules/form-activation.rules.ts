@@ -7,8 +7,19 @@ import type {
 } from '../models/form.model';
 import { normalizeText } from './form-filter.rules';
 
+/** Lo mínimo de una Pregunta para juzgar la estructura: su tipo y dónde está oculta. */
+interface StructureQuestion {
+  readonly kind: QuestionDefinition['kind'];
+  readonly overrides: readonly { readonly siteId: string; readonly hidden: boolean }[];
+}
+/** Lo mínimo de un Formulario para juzgar su estructura (sirve para guardado y borrador). */
+export interface StructureInput {
+  readonly sites: readonly { readonly id: string }[];
+  readonly questions: readonly StructureQuestion[];
+}
+
 /** Una Pregunta admite Respuesta si no es Título/División (RN-045). */
-const admitsAnswer = (q: QuestionDefinition): boolean => q.kind !== 'TITLE';
+const admitsAnswer = (q: StructureQuestion): boolean => q.kind !== 'TITLE';
 
 /** Sedes de `target` en las que otro Formulario ACTIVO del mismo Equipo y Tipo también aplica (RN-038). */
 export function overlappingSites(target: FormSummary, other: FormSummary): Option[] {
@@ -54,7 +65,7 @@ export function findDuplicateName(
  * RN-045: un Formulario activo exige al menos una Sede aplicada y, en cada una, al menos una
  * Pregunta visible que admita Respuesta (el Título/División no cuenta; una oculta tampoco).
  */
-export function hasValidStructure(form: FormDetail): boolean {
+export function hasValidStructure(form: StructureInput): boolean {
   if (form.sites.length === 0) return false;
   return form.sites.every((site) =>
     form.questions.some(
