@@ -58,11 +58,17 @@
     color: var(--nova-brand);
     font-size: 20px;
   }
+  /* Las acciones quedan fijas al pie del panel aunque los filtros hagan scroll. */
   .mobile-actions {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    margin-top: 14px;
+    position: sticky;
+    bottom: 0;
+    margin: 14px -16px -16px;
+    padding: 12px 16px;
+    background: #fff;
+    border-top: 1px solid var(--nova-soft);
   }
   .card-head {
     padding-right: 66px;
