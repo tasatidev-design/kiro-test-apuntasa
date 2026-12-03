@@ -1,0 +1,182 @@
+@switch (facade.state()) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando el catálogo…</p>
+  }
+  @case ('error') {
+    <app-alert-message
+      kind="error"
+      [message]="facade.message() ?? messages.catalogFailed"
+      [retryable]="true"
+      (retry)="facade.init()"
+    />
+  }
+  @default {
+    @let options = facade.options();
+    @if (options) {
+      <section class="card filters" aria-label="Filtros del catálogo">
+        <div class="filter-grid">
+          <app-multi-select-field
+            label="Negocio"
+            allLabel="Todos"
+            [options]="options.businesses"
+            [selected]="facade.filters().businessIds"
+            (selectedChange)="onFilter('businessIds', $event)"
+          />
+          <app-multi-select-field
+            label="Categoría"
+            allLabel="Todas"
+            [options]="options.categories"
+            [selected]="facade.filters().categoryIds"
+            (selectedChange)="onFilter('categoryIds', $event)"
+          />
+          <app-multi-select-field
+            label="Proceso"
+            allLabel="Todos"
+            [options]="options.processes"
+            [selected]="facade.filters().processIds"
+            (selectedChange)="onFilter('processIds', $event)"
+          />
+          <app-multi-select-field
+            label="Equipo"
+            allLabel="Todos"
+            [options]="options.equipment"
+            [selected]="facade.filters().equipmentIds"
+            (selectedChange)="onFilter('equipmentIds', $event)"
+          />
+          <app-multi-select-field
+            label="Tipo de Formulario"
+            allLabel="Todos"
+            [options]="options.formTypes"
+            [selected]="facade.filters().formTypeIds"
+            (selectedChange)="onFilter('formTypeIds', $event)"
+          />
+        </div>
+        <div class="filter-actions">
+          <span class="hint">Sin selección: no restringe el conjunto autorizado.</span>
+          <button
+            class="btn btn-secondary"
+            type="button"
+            [disabled]="!facade.hasFilters()"
+            (click)="facade.clear()"
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      </section>
+
+      <div class="result-head">
+        <h2 class="result-title">Relaciones existentes</h2>
+        <span class="count" role="status">{{ countText() }}</span>
+      </div>
+      @if (facade.message(); as text) {
+        <div class="stack">
+          <app-alert-message
+            kind="error"
+            [message]="text"
+            [retryable]="true"
+            (retry)="facade.retry()"
+          />
+        </div>
+      }
+      <section
+        class="card table-card"
+        aria-label="Relaciones existentes"
+        [attr.aria-busy]="facade.resultState() === 'loading'"
+      >
+        @switch (facade.resultState()) {
+          @case ('empty') {
+            <p class="empty" role="status">{{ messages.catalogNoMatches }}</p>
+          }
+          @case ('error') {
+            <p class="empty">No se muestran relaciones porque la consulta no se completó.</p>
+          }
+          @case ('loading') {
+            @if (!hasRows()) {
+              <p class="empty" role="status">Consultando relaciones…</p>
+            }
+          }
+        }
+        @if (hasRows()) {
+          @if (viewport.compact()) {
+            <div class="cards">
+              @for (row of facade.rows(); track row.key) {
+                <article class="row-card">
+                  <header>
+                    <b>{{ row.business.label }}</b>
+                    <span
+                      class="tag"
+                      [class.green]="row.status === 'ACTIVE'"
+                      [class.gray]="row.status === 'INACTIVE'"
+                      [class.amber]="row.status === 'NOT_EFFECTIVE'"
+                      >{{ statusText(row) }}</span
+                    >
+                  </header>
+                  <p class="path">
+                    {{ row.category?.label ?? '—' }} › {{ row.process?.label ?? '—' }} ›
+                    {{ row.equipment?.label ?? '—' }}
+                  </p>
+                  <p class="type">Tipo: {{ row.formType?.label ?? '—' }}</p>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de relaciones">
+              <table class="data-table">
+                <caption class="sr-only">
+                  Relaciones existentes entre Negocio, Categoría, Proceso, Equipo y Tipo
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Negocio</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Proceso</th>
+                    <th scope="col">Equipo</th>
+                    <th scope="col">Tipo de Formulario</th>
+                    <th scope="col">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of facade.rows(); track row.key) {
+                    <tr>
+                      <td>{{ row.business.label }}</td>
+                      <td>{{ row.category?.label ?? '—' }}</td>
+                      <td>{{ row.process?.label ?? '—' }}</td>
+                      <td>{{ row.equipment?.label ?? '—' }}</td>
+                      <td>{{ row.formType?.label ?? '—' }}</td>
+                      <td>
+                        <span
+                          class="tag"
+                          [class.green]="row.status === 'ACTIVE'"
+                          [class.gray]="row.status === 'INACTIVE'"
+                          [class.amber]="row.status === 'NOT_EFFECTIVE'"
+                          >{{ statusText(row) }}</span
+                        >
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+        @if (
+          facade.resultState() === 'data' ||
+          (facade.resultState() === 'loading' && facade.total() > 0)
+        ) {
+          <app-pagination
+            [page]="facade.page()"
+            [pageSize]="facade.pageSize()"
+            [total]="facade.total()"
+            (pageChange)="facade.changePage($event)"
+            (pageSizeChange)="facade.changePageSize($event)"
+          />
+        }
+      </section>
+      <p class="note">
+        Valores del mismo filtro: cualquiera. Entre filtros: condiciones conjuntas. La consulta
+        conserva las relaciones maestras y no genera combinaciones nuevas. El Tipo de Formulario
+        procede de los Formularios existentes y no es una relación estructural con el Proceso.
+      </p>
+    }
+  }
+}

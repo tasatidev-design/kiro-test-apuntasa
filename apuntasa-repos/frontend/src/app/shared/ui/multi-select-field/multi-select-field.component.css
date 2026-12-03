@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  position: relative;
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--nova-border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--nova-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.trigger:disabled {
+  background: #f3f3f8;
+  color: #737780;
+  cursor: not-allowed;
+}
+.summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.caret {
+  flex: none;
+  font-size: 10px;
+  color: var(--nova-muted);
+}
+.panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--nova-border);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(0, 30, 59, 0.16);
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.option:hover {
+  background: #f3f3f8;
+}
+.option input {
+  width: 16px;
+  min-height: 0;
+  height: 16px;
+  flex: none;
+}
+.empty {
+  margin: 0;
+  padding: 8px;
+  font-size: 11px;
+  color: var(--nova-muted);
+}
+@media (max-width: 899px) {
+  .trigger {
+    min-height: 44px;
+  }
+  .option {
+    min-height: 44px;
+  }
+}

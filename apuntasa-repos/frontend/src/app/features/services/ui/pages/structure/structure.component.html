@@ -1,0 +1,124 @@
+@switch (facade.state()) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando la estructura maestra…</p>
+  }
+  @case ('error') {
+    <app-alert-message
+      kind="error"
+      [message]="facade.message() ?? messages.structureFailed"
+      [retryable]="true"
+      (retry)="facade.load()"
+    />
+  }
+  @default {
+    @if (facade.notice(); as text) {
+      <div class="stack">
+        <app-alert-message
+          [kind]="
+            facade.uncertain() || facade.notice() === messages.nothingToSave ? 'warning' : 'error'
+          "
+          [message]="text"
+        />
+      </div>
+    }
+    @if (!facade.canAdminister()) {
+      <p class="note stack">Solo consulta: tu rol no permite modificar la estructura.</p>
+    }
+
+    <div class="hierarchy">
+      @for (column of facade.columns(); track column.level; let i = $index) {
+        <app-structure-column
+          [column]="column"
+          [position]="i + 1"
+          [corporate]="column.level === 'BUSINESS' ? facade.availableCorporate() : []"
+          [canAdminister]="facade.canAdminister()"
+          [addError]="facade.addErrors()[column.level] ?? null"
+          [addToken]="facade.addTokens()[column.level]"
+          (selectNode)="facade.select(column.level, $event)"
+          (add)="onAdd(column.level, $event)"
+          (edit)="openEdit($event)"
+          (toggle)="facade.toggleStatus($event)"
+          (remove)="facade.removePending($event)"
+          (clearError)="facade.clearAddError(column.level)"
+        />
+      }
+    </div>
+
+    <section class="card types" aria-label="Tipo de Formulario">
+      <span class="types-label">Tipo de Formulario (catálogo transversal)</span>
+      @for (type of formTypes; track type.id) {
+        <span class="chip">{{ type.label }}</span>
+      }
+      <span class="types-note">Solo consulta: no pertenece a ningún Proceso.</span>
+    </section>
+
+    <div class="note">
+      <b>Reglas:</b> no existe eliminación física. Un elemento conserva su identidad al renombrarse
+      y su padre es inmutable desde el primer guardado. Inactiva de abajo hacia arriba; reactivar
+      exige los ancestros activos y no reactiva a los hijos. Un Negocio se incorpora del catálogo
+      corporativo y su nombre local es editable.
+    </div>
+
+    @if (facade.canAdminister()) {
+      <footer class="actions-bar">
+        <span class="pending-count" role="status">
+          {{
+            facade.pendingCount() === 0
+              ? 'Sin cambios pendientes.'
+              : facade.pendingCount() + ' cambio(s) sin guardar.'
+          }}
+        </span>
+        <div class="buttons">
+          <button
+            class="btn btn-secondary"
+            type="button"
+            [disabled]="!facade.dirty() || facade.saving()"
+            (click)="facade.discard()"
+          >
+            Descartar cambios
+          </button>
+          <button
+            class="btn btn-primary"
+            type="button"
+            [disabled]="facade.saving()"
+            (click)="facade.save()"
+          >
+            {{ facade.saving() ? 'Guardando…' : 'Guardar configuración' }}
+          </button>
+        </div>
+      </footer>
+    }
+
+    <app-modal [open]="!!editing()" [title]="editingTitle()" (closed)="closeEdit()">
+      @if (editing(); as current) {
+        <div class="edit-field">
+          <label for="edit-id">Identificador interno</label>
+          <input id="edit-id" type="text" [value]="current.id" readonly />
+        </div>
+        <div class="edit-field">
+          <label for="edit-name">Nombre</label>
+          <input
+            id="edit-name"
+            type="text"
+            autocomplete="off"
+            [value]="current.name"
+            [attr.aria-invalid]="current.error ? 'true' : null"
+            [attr.aria-describedby]="current.error ? 'edit-name-error' : null"
+            (input)="onEditName($event)"
+            (keydown.enter)="applyEdit()"
+          />
+          @if (current.error; as text) {
+            <p class="field-error" id="edit-name-error">{{ text }}</p>
+          }
+          <p class="field-hint">
+            El identificador no cambia. El cambio se confirma con «Guardar configuración».
+          </p>
+        </div>
+      }
+      <div actions>
+        <button class="btn btn-secondary" type="button" (click)="closeEdit()">Cancelar</button>
+        <button class="btn btn-primary" type="button" (click)="applyEdit()">Aplicar cambio</button>
+      </div>
+    </app-modal>
+  }
+}

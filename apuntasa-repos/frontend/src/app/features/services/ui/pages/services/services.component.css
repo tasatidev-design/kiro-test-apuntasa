@@ -1,0 +1,29 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--nova-border);
+}
+.tab {
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: var(--nova-brand);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.tab.active {
+  border-color: var(--nova-border);
+  background: #fff;
+  color: var(--primary-container);
+  box-shadow: 0 2px 0 #fff;
+  margin-bottom: -1px;
+}
+@media (max-width: 899px) {
+  .tab {
+    padding: 12px 14px;
+  }
+}

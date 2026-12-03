@@ -1,0 +1,146 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.node {
+  height: 100%;
+  border: 1px solid var(--nova-border);
+  border-radius: 8px;
+  background: #fff;
+}
+.node-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--nova-soft);
+  background: #f3f3f8;
+  border-radius: 8px 8px 0 0;
+}
+.node-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary-container);
+}
+.node-sub {
+  margin: 2px 0 0;
+  font-size: 10px;
+  color: var(--nova-muted);
+}
+.node-body {
+  padding: 10px;
+}
+.empty {
+  margin: 0 0 10px;
+  padding: 18px 8px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--nova-muted);
+  background: #f7f7fa;
+  border: 1px dashed var(--nova-border);
+  border-radius: 6px;
+}
+.items {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  max-height: 340px;
+  overflow: auto;
+}
+.item {
+  padding: 8px;
+  border: 1px solid var(--nova-soft);
+  border-radius: 6px;
+  background: #fff;
+}
+.item.selected {
+  border-color: var(--nova-brand);
+  background: #eef4fa;
+}
+.item.inactive .item-name {
+  color: var(--nova-muted);
+}
+.item-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.item-name {
+  flex: 1 1 100px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--primary-container);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tag {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #edf3f8;
+  color: var(--primary-container);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tag.green {
+  background: #e3f6ea;
+  color: #1c6b3a;
+}
+.tag.gray {
+  background: #ececf1;
+  color: #5b5f69;
+}
+.tag.amber {
+  background: #fff3d6;
+  color: #7a5600;
+}
+.tag.pending {
+  background: #e6edf7;
+  color: var(--nova-brand);
+}
+.action-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--nova-border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--nova-brand);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.action-btn.danger {
+  color: #8d2d2d;
+  border-color: #e3b9b4;
+}
+.add {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--nova-soft);
+}
+.add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+@media (max-width: 899px) {
+  .action-btn {
+    min-height: 44px;
+  }
+  .items {
+    max-height: none;
+  }
+}

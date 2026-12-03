@@ -1,25 +1,42 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { CurrentUserStore } from '../../../../../core/auth/current-user.store';
 import { PageHeaderComponent } from '../../../../../shared/ui/page-header/page-header.component';
 
-/** Página provisional. Casos de uso: CU-BC01-01..08, CU-BC05-02. */
+/** Contenedor de Gestión de Servicios: encabezado y pestañas. Cada pestaña es una ruta hija. */
 @Component({
   selector: 'app-services',
-  imports: [PageHeaderComponent],
+  imports: [PageHeaderComponent, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <app-page-header
       title="Gestión de Servicios"
-      subtitle="Administración controlada de Unidad de Negocio, Categorías, Procesos, Equipos y Tipos de Formulario."
+      subtitle="Administración de la estructura operativa: Negocios, Categorías de Proceso, Procesos y Equipos."
     />
-    <p class="pending">Vista pendiente de construcción.</p>
+    <div class="content">
+      <nav class="tabs" aria-label="Secciones de Gestión de Servicios">
+        @for (tab of tabs(); track tab.path) {
+          <a
+            class="tab"
+            [routerLink]="tab.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            >{{ tab.label }}</a
+          >
+        }
+      </nav>
+      <router-outlet />
+    </div>
   `,
-  styles: `
-    .pending {
-      margin: 0;
-      padding: 18px 24px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-  `,
+  styleUrl: './services.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ServicesPageComponent {}
+export class ServicesComponent {
+  private readonly user = inject(CurrentUserStore);
+  protected readonly tabs = computed(() => [
+    { path: 'estructura', label: 'Estructura Maestra' },
+    { path: 'catalogo', label: 'Catálogo Consolidado' },
+    ...(this.user.can('AUDITORIA_CONSULTAR')
+      ? [{ path: 'auditoria', label: 'Auditoría de Cambios' }]
+      : []),
+  ]);
+}

@@ -1,0 +1,124 @@
+<section class="node" [attr.aria-label]="title()">
+  <header class="node-head">
+    <h3 class="node-title">{{ position() }}. {{ title() }}</h3>
+    <p class="node-sub">{{ subtitle() }}</p>
+  </header>
+  <div class="node-body">
+    @if (column().needsParent) {
+      <p class="empty">{{ messages.selectParent }}</p>
+    } @else if (column().items.length === 0) {
+      <p class="empty">{{ messages.emptyLevel }}</p>
+    } @else {
+      <ul class="items">
+        @for (item of column().items; track item.node.id) {
+          <li
+            class="item"
+            [class.selected]="item.selected"
+            [class.inactive]="item.effective !== 'ACTIVE'"
+          >
+            <div class="item-main">
+              <button
+                class="item-name"
+                type="button"
+                [attr.aria-pressed]="item.selected"
+                [attr.aria-label]="'Seleccionar ' + item.node.name"
+                (click)="selectNode.emit(item.node.id)"
+              >
+                {{ item.node.name }}
+              </button>
+              <span
+                class="tag"
+                [class.green]="item.effective === 'ACTIVE'"
+                [class.gray]="item.effective === 'INACTIVE'"
+                [class.amber]="item.effective === 'NOT_EFFECTIVE'"
+                >{{ statusText(item) }}</span
+              >
+              @if (pendingText(item); as text) {
+                <span class="tag pending">{{ text }}</span>
+              }
+            </div>
+            @if (canAdminister()) {
+              <div class="item-actions">
+                <button
+                  class="action-btn"
+                  type="button"
+                  [attr.aria-label]="'Editar ' + item.node.name"
+                  (click)="edit.emit(item.node.id)"
+                >
+                  Editar
+                </button>
+                @if (item.removable) {
+                  <button
+                    class="action-btn"
+                    type="button"
+                    [attr.aria-label]="'Quitar ' + item.node.name + ' de la edición'"
+                    (click)="remove.emit(item.node.id)"
+                  >
+                    Quitar
+                  </button>
+                } @else if (item.pending !== 'NEW') {
+                  <button
+                    class="action-btn"
+                    [class.danger]="item.node.status === 'ACTIVE'"
+                    type="button"
+                    [attr.aria-label]="
+                      (item.node.status === 'ACTIVE' ? 'Inactivar ' : 'Reactivar ') + item.node.name
+                    "
+                    (click)="toggle.emit(item.node.id)"
+                  >
+                    {{ item.node.status === 'ACTIVE' ? 'Inactivar' : 'Reactivar' }}
+                  </button>
+                }
+              </div>
+            }
+            @if (item.error; as text) {
+              <p class="field-error" role="alert">{{ text }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (canAdminister()) {
+      <div class="add">
+        @if (isBusiness()) {
+          <div class="field">
+            <label [for]="inputId() + '-origin'">Negocio corporativo</label>
+            <select
+              [id]="inputId() + '-origin'"
+              [value]="originId()"
+              (change)="onCorporate($event)"
+            >
+              <option value="">Seleccione del catálogo corporativo</option>
+              @for (c of corporate(); track c.originId) {
+                <option [value]="c.originId" [selected]="c.originId === originId()">
+                  {{ c.name }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+        <div class="field">
+          <label [for]="inputId()">{{ isBusiness() ? 'Nombre local' : 'Nombre' }}</label>
+          <div class="add-row">
+            <input
+              [id]="inputId()"
+              type="text"
+              autocomplete="off"
+              [placeholder]="placeholder()"
+              [value]="name()"
+              [attr.aria-invalid]="addError() ? 'true' : null"
+              [attr.aria-describedby]="addError() ? inputId() + '-error' : null"
+              (input)="onName($event)"
+              (keydown.enter)="submit()"
+            />
+            <button class="btn btn-primary" type="button" (click)="submit()">Agregar</button>
+          </div>
+          @if (addError(); as text) {
+            <p class="field-error" [id]="inputId() + '-error'">{{ text }}</p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>
