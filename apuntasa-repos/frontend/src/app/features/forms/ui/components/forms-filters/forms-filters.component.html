@@ -1,0 +1,85 @@
+<section
+  class="card filters"
+  [class.open]="sheetOpen()"
+  aria-label="Filtros de consulta"
+  [attr.role]="sheetOpen() ? 'dialog' : null"
+  [attr.aria-modal]="sheetOpen() ? 'true' : null"
+>
+  <button class="sheet-close" type="button" aria-label="Cerrar filtros" (click)="closeSheet.emit()">
+    ×
+  </button>
+  <div class="filter-grid">
+    <div class="field name-field">
+      <label for="forms-name">Nombre de Formulario</label>
+      <input
+        id="forms-name"
+        type="search"
+        autocomplete="off"
+        placeholder="Buscar por nombre"
+        [value]="filters().name"
+        (input)="text('name', $event)"
+        (keydown.enter)="search.emit()"
+      />
+    </div>
+    <app-select-field
+      label="Negocio"
+      [options]="businesses()"
+      [value]="filters().businessId"
+      (valueChange)="context('businessId', $event)"
+    />
+    <app-select-field
+      label="Sede"
+      [options]="sites()"
+      [value]="filters().siteId"
+      (valueChange)="context('siteId', $event)"
+    />
+    <app-select-field
+      label="Categoría de Proceso"
+      [options]="categories()"
+      [value]="filters().categoryId"
+      (valueChange)="context('categoryId', $event)"
+    />
+    <app-select-field
+      label="Proceso"
+      [options]="processes()"
+      [value]="filters().processId"
+      (valueChange)="context('processId', $event)"
+    />
+    <app-select-field
+      label="Equipo"
+      [options]="equipment()"
+      [value]="filters().equipmentId"
+      (valueChange)="context('equipmentId', $event)"
+    />
+    <app-select-field
+      label="Tipo de Formulario"
+      [options]="formTypes()"
+      [value]="filters().formTypeId"
+      (valueChange)="context('formTypeId', $event)"
+    />
+    <app-select-field
+      label="Estado"
+      [options]="statuses"
+      [value]="filters().status"
+      (valueChange)="status($event)"
+    />
+    <div class="field">
+      <label for="forms-updated-by">Actualizado por</label>
+      <input
+        id="forms-updated-by"
+        type="search"
+        autocomplete="off"
+        placeholder="Nombre del usuario"
+        [value]="filters().updatedBy"
+        (input)="text('updatedBy', $event)"
+        (keydown.enter)="search.emit()"
+      />
+    </div>
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-secondary" type="button" (click)="clear.emit()">Limpiar filtros</button>
+    <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="search.emit()">
+      Buscar
+    </button>
+  </div>
+</section>

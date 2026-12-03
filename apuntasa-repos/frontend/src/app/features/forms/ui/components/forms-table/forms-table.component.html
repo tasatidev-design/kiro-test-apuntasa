@@ -1,0 +1,176 @@
+<div class="result-head">
+  <h2 class="result-title">Inventario de Formularios</h2>
+  <span class="count" role="status">{{ countText() }}</span>
+</div>
+@if (message(); as text) {
+  <div class="alert-wrap">
+    <app-alert-message
+      kind="error"
+      [message]="text"
+      [retryable]="state() === 'error'"
+      (retry)="retry.emit()"
+    />
+    @if (detail(); as extra) {
+      <p class="alert-detail">{{ extra }}</p>
+    }
+  </div>
+}
+<section
+  class="card table-card"
+  aria-label="Inventario de Formularios"
+  [attr.aria-busy]="state() === 'loading'"
+>
+  @switch (state()) {
+    @case ('empty') {
+      <p class="empty" role="status">{{ messages.noMatches }}</p>
+    }
+    @case ('error') {
+      <p class="empty">{{ messages.notShown }}</p>
+    }
+    @case ('loading') {
+      @if (!hasRows()) {
+        <p class="empty" role="status">Consultando formularios…</p>
+      }
+    }
+  }
+  @if (hasRows()) {
+    @if (stale()) {
+      <p class="stale" role="status">{{ messages.stale }}</p>
+    }
+    @if (compact()) {
+      <div class="cards">
+        @for (form of rows(); track form.id) {
+          <article class="form-card">
+            <header class="form-head">
+              <div>
+                <div class="form-name">{{ form.name }}</div>
+                <div class="ctx">{{ form.business.label }} · {{ sites(form) }}</div>
+                <div class="ctx">{{ form.process.label }} · {{ form.equipment.label }}</div>
+                <div class="ctx">{{ form.updatedBy }} · {{ date(form.updatedAt) }}</div>
+              </div>
+              <div class="tags">
+                <span class="tag">{{ form.formType.label }}</span>
+                <span
+                  class="tag"
+                  [class.green]="form.status === 'ACTIVE'"
+                  [class.gray]="form.status !== 'ACTIVE'"
+                  >{{ statusText(form) }}</span
+                >
+              </div>
+            </header>
+            <div class="actions">
+              <a class="action-btn" [routerLink]="[form.id]" [attr.aria-label]="'Ver ' + form.name"
+                >Ver</a
+              >
+              @if (canAdminister()) {
+                <a
+                  class="action-btn"
+                  [routerLink]="[form.id, 'editar']"
+                  [attr.aria-label]="'Editar ' + form.name"
+                  >Editar</a
+                >
+                <button
+                  class="action-btn"
+                  [class.danger]="form.status === 'ACTIVE'"
+                  type="button"
+                  [disabled]="busyId() !== null"
+                  [attr.aria-label]="toggleText(form) + ' ' + form.name"
+                  (click)="toggle.emit(form)"
+                >
+                  {{ busyId() === form.id ? 'Procesando…' : toggleText(form) }}
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de formularios">
+        <table class="data-table">
+          <caption class="sr-only">
+            Formularios que cumplen los filtros
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Negocio</th>
+              <th scope="col">Sedes</th>
+              <th scope="col">Categoría</th>
+              <th scope="col">Proceso</th>
+              <th scope="col">Equipo</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Actualizado por</th>
+              <th scope="col">Fecha actualización</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (form of rows(); track form.id; let i = $index) {
+              <tr>
+                <td class="nowrap">{{ firstIndex() + i + 1 }}</td>
+                <td class="name">{{ form.name }}</td>
+                <td>{{ form.business.label }}</td>
+                <td>{{ sites(form) }}</td>
+                <td>{{ form.category.label }}</td>
+                <td>{{ form.process.label }}</td>
+                <td>{{ form.equipment.label }}</td>
+                <td class="nowrap">
+                  <span class="tag">{{ form.formType.label }}</span>
+                </td>
+                <td>{{ form.updatedBy }}</td>
+                <td class="nowrap">{{ date(form.updatedAt) }}</td>
+                <td class="nowrap">
+                  <span
+                    class="tag"
+                    [class.green]="form.status === 'ACTIVE'"
+                    [class.gray]="form.status !== 'ACTIVE'"
+                    >{{ statusText(form) }}</span
+                  >
+                </td>
+                <td class="actions-col">
+                  <div class="actions-cell">
+                    <a
+                      class="action-btn"
+                      [routerLink]="[form.id]"
+                      [attr.aria-label]="'Ver ' + form.name"
+                      >Ver</a
+                    >
+                    @if (canAdminister()) {
+                      <a
+                        class="action-btn"
+                        [routerLink]="[form.id, 'editar']"
+                        [attr.aria-label]="'Editar ' + form.name"
+                        >Editar</a
+                      >
+                      <button
+                        class="action-btn"
+                        [class.danger]="form.status === 'ACTIVE'"
+                        type="button"
+                        [disabled]="busyId() !== null"
+                        [attr.aria-label]="toggleText(form) + ' ' + form.name"
+                        (click)="toggle.emit(form)"
+                      >
+                        {{ busyId() === form.id ? 'Procesando…' : toggleText(form) }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+  @if (state() === 'data' || state() === 'empty' || (state() === 'loading' && total() > 0)) {
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [total]="total()"
+      (pageChange)="pageChange.emit($event)"
+      (pageSizeChange)="pageSizeChange.emit($event)"
+    />
+  }
+</section>

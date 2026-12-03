@@ -1,0 +1,71 @@
+<app-page-header
+  title="Gestión de Formularios"
+  subtitle="Administración del inventario de formularios, estados y configuración."
+>
+  <button class="btn btn-secondary mobile-only" type="button" (click)="filtersOpen.set(true)">
+    ☰ Filtros
+  </button>
+  @if (facade.canExport()) {
+    <button
+      class="btn btn-green"
+      type="button"
+      title="Exportar formularios a Excel"
+      [disabled]="!facade.canDownload()"
+      (click)="facade.download()"
+    >
+      {{ facade.exporting() ? 'Preparando archivo…' : '⇩ Exportar Formularios' }}
+    </button>
+  }
+  @if (facade.canAdminister()) {
+    <a class="btn btn-primary" routerLink="nuevo">+ Nuevo Formulario</a>
+  }
+</app-page-header>
+<div class="content">
+  @switch (facade.state()) {
+    @case ('loading') {
+      <p class="state" role="status">Cargando filtros…</p>
+    }
+    @case ('error') {
+      <app-alert-message
+        kind="error"
+        [message]="messages.filtersFailed"
+        [retryable]="true"
+        (retry)="facade.init()"
+      />
+    }
+    @default {
+      <app-forms-filters
+        [filters]="facade.filters()"
+        [options]="facade.options()"
+        [busy]="facade.loading()"
+        [sheetOpen]="filtersOpen()"
+        (contextChange)="onContext($event)"
+        (textChange)="onText($event)"
+        (statusChange)="facade.setStatusFilter($event)"
+        (search)="search()"
+        (clear)="facade.clear()"
+        (closeSheet)="filtersOpen.set(false)"
+      />
+      @if (filtersOpen()) {
+        <div class="scrim" (click)="filtersOpen.set(false)"></div>
+      }
+      <app-forms-table
+        [state]="facade.resultState()"
+        [rows]="facade.rows()"
+        [total]="facade.total()"
+        [page]="facade.page()"
+        [pageSize]="facade.pageSize()"
+        [message]="facade.message()"
+        [detail]="facade.detail()"
+        [stale]="facade.stale()"
+        [compact]="viewport.compact()"
+        [canAdminister]="facade.canAdminister()"
+        [busyId]="facade.busyId()"
+        (pageChange)="facade.changePage($event)"
+        (pageSizeChange)="facade.changePageSize($event)"
+        (retry)="facade.retry()"
+        (toggle)="toggle($event)"
+      />
+    }
+  }
+</div>

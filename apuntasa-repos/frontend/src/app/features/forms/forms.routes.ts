@@ -1,10 +1,36 @@
 import { Routes } from '@angular/router';
+import { FORMS_PROVIDERS } from './infrastructure/providers';
 
+/** Un solo contexto de DI para inventario, consulta y edición: comparten el repositorio. */
 export const FORMS_ROUTES: Routes = [
   {
     path: '',
-    title: 'Gestión de Formularios',
-    loadComponent: () =>
-      import('./ui/pages/forms/forms.component').then((m) => m.FormsPageComponent),
+    providers: FORMS_PROVIDERS,
+    children: [
+      {
+        path: '',
+        title: 'Gestión de Formularios',
+        loadComponent: () =>
+          import('./ui/pages/forms/forms.component').then((m) => m.FormsComponent),
+      },
+      {
+        path: 'nuevo',
+        title: 'Nuevo Formulario',
+        loadComponent: () =>
+          import('./ui/pages/form-editor/form-editor.component').then((m) => m.FormEditorComponent),
+      },
+      {
+        path: ':id/editar',
+        title: 'Editar Formulario',
+        loadComponent: () =>
+          import('./ui/pages/form-editor/form-editor.component').then((m) => m.FormEditorComponent),
+      },
+      {
+        path: ':id',
+        title: 'Ver Formulario',
+        loadComponent: () =>
+          import('./ui/pages/form-detail/form-detail.component').then((m) => m.FormDetailComponent),
+      },
+    ],
   },
 ];

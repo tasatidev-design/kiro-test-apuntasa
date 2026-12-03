@@ -1,0 +1,207 @@
+@let form = facade.form();
+<app-page-header
+  [title]="form ? form.name : 'Formulario'"
+  subtitle="Definición del Formulario en modo consulta."
+  badge="Solo lectura"
+  backLabel="Volver a Gestión de Formularios"
+  (back)="back()"
+/>
+<div class="content">
+  @switch (facade.state()) {
+    @case ('loading') {
+      <p class="state" role="status">Cargando definición…</p>
+    }
+    @case ('not-found') {
+      <app-alert-message kind="warning" [message]="facade.message() ?? messages.notFound" />
+    }
+    @case ('error') {
+      <app-alert-message
+        kind="error"
+        [message]="facade.message() ?? messages.detailFailed"
+        [retryable]="true"
+        (retry)="retry()"
+      />
+    }
+    @default {
+      @if (form) {
+        <section class="card info" aria-label="Datos del Formulario">
+          <h2 class="section-title first">1. Datos del Formulario</h2>
+          <dl class="facts">
+            <div>
+              <dt>Negocio</dt>
+              <dd>{{ form.business.label }}</dd>
+            </div>
+            <div>
+              <dt>Categoría de Proceso</dt>
+              <dd>{{ form.category.label }}</dd>
+            </div>
+            <div>
+              <dt>Proceso</dt>
+              <dd>{{ form.process.label }}</dd>
+            </div>
+            <div>
+              <dt>Equipo</dt>
+              <dd>{{ form.equipment.label }}</dd>
+            </div>
+            <div>
+              <dt>Tipo de Formulario</dt>
+              <dd>{{ form.formType.label }}</dd>
+            </div>
+            <div>
+              <dt>Estado</dt>
+              <dd>
+                <span
+                  class="tag"
+                  [class.green]="form.status === 'ACTIVE'"
+                  [class.gray]="form.status !== 'ACTIVE'"
+                  >{{ form.status === 'ACTIVE' ? 'Activo' : 'Inactivo' }}</span
+                >
+              </dd>
+            </div>
+            <div>
+              <dt>Actualizado por</dt>
+              <dd>{{ form.updatedBy }}</dd>
+            </div>
+            <div>
+              <dt>Fecha de actualización</dt>
+              <dd>{{ date(form.updatedAt) }}</dd>
+            </div>
+          </dl>
+          <div class="sites">
+            <span class="sites-label">Aplica en las Sedes</span>
+            @for (site of form.sites; track site.id) {
+              <span class="chip">{{ site.label }}</span>
+            }
+          </div>
+          @if (form.hasResults) {
+            <p class="note">{{ messages.hasResultsNote }}</p>
+          }
+        </section>
+
+        <h2 class="section-title">2. Preguntas ({{ form.questions.length }})</h2>
+        @if (viewport.compact()) {
+          <div class="cards">
+            @for (q of form.questions; track q.id) {
+              @if (q.kind === 'TITLE') {
+                <div class="title-card">{{ q.order }}. {{ q.text }}</div>
+              } @else {
+                <article class="q-card">
+                  <header>
+                    <div class="q-text">{{ q.order }}. {{ q.text }}</div>
+                    <span class="tag">{{ kind(q) }}</span>
+                  </header>
+                  <dl class="q-facts">
+                    <div>
+                      <dt>Obligatoria</dt>
+                      <dd>{{ q.required ? 'Sí' : 'No' }}</dd>
+                    </div>
+                    @if (q.kind === 'NUMERIC') {
+                      <div>
+                        <dt>Unidad</dt>
+                        <dd>{{ q.unit ?? '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt>Formato</dt>
+                        <dd>{{ format(q) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Valor</dt>
+                        <dd>{{ range(q.value) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Especificación</dt>
+                        <dd>{{ range(q.spec) }}</dd>
+                      </div>
+                    }
+                    @if (q.kind === 'CHOICE') {
+                      <div>
+                        <dt>Opciones</dt>
+                        <dd>
+                          @for (o of q.options; track o.id; let last = $last) {
+                            {{ o.label }}{{ last ? '' : ', ' }}
+                          }
+                        </dd>
+                      </div>
+                    }
+                    @for (text of bySite(q); track text) {
+                      <div>
+                        <dt>Por Sede</dt>
+                        <dd>{{ text }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </article>
+              }
+            }
+          </div>
+        } @else {
+          <section class="card table-card">
+            <div
+              class="table-wrap"
+              tabindex="0"
+              role="region"
+              aria-label="Preguntas del Formulario"
+            >
+              <table class="data-table">
+                <caption class="sr-only">
+                  Preguntas del Formulario
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Pregunta</th>
+                    <th scope="col">Tipo de pregunta</th>
+                    <th scope="col">Obligatoria</th>
+                    <th scope="col">Unidad</th>
+                    <th scope="col">Formato</th>
+                    <th scope="col">Valor</th>
+                    <th scope="col">Especificación</th>
+                    <th scope="col">Opciones</th>
+                    <th scope="col">Por Sede</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (q of form.questions; track q.id) {
+                    @if (q.kind === 'TITLE') {
+                      <tr class="title-row">
+                        <td>{{ q.order }}</td>
+                        <td colspan="9">{{ q.text }} · {{ kind(q) }}</td>
+                      </tr>
+                    } @else {
+                      <tr>
+                        <td>{{ q.order }}</td>
+                        <td class="q-name">{{ q.text }}</td>
+                        <td>{{ kind(q) }}</td>
+                        <td>{{ q.required ? 'Sí' : 'No' }}</td>
+                        <td>{{ q.kind === 'NUMERIC' ? (q.unit ?? '—') : '—' }}</td>
+                        <td>{{ format(q) }}</td>
+                        <td>{{ q.kind === 'NUMERIC' ? range(q.value) : '—' }}</td>
+                        <td>{{ q.kind === 'NUMERIC' ? range(q.spec) : '—' }}</td>
+                        <td class="wrap">
+                          @if (q.options.length) {
+                            @for (o of q.options; track o.id; let last = $last) {
+                              {{ o.label }}{{ last ? '' : ', ' }}
+                            }
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td class="wrap">
+                          @for (text of bySite(q); track text) {
+                            <div>{{ text }}</div>
+                          } @empty {
+                            —
+                          }
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+</div>
