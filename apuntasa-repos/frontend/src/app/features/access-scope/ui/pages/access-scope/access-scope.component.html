@@ -1,0 +1,272 @@
+<app-page-header
+  title="Configurar Accesos"
+  subtitle="Configura únicamente el alcance de datos de un usuario existente en Seguridad NOVA."
+/>
+<div class="content">
+  <div class="overview card">
+    <div>
+      <p class="kicker">ALCANCE DE INFORMACIÓN</p>
+      <h2 class="overview-title">Configurar accesos por usuario</h2>
+      <p class="overview-text">
+        Seguridad NOVA determina qué acciones puede realizar el usuario. APUNTASA determina
+        únicamente sobre qué información puede hacerlo.
+      </p>
+    </div>
+    <p class="chain" aria-label="Jerarquía del alcance">
+      <span>Negocio</span><b>→</b><span>Planta/Sede</span><b>→</b><span>Tipo de Formulario</span>
+    </p>
+  </div>
+  <p class="note boundary">
+    <b>Frontera funcional:</b> esta vista no crea ni administra Roles, Perfiles, Permisos o
+    Usuarios. El Usuario debe existir previamente en Seguridad NOVA.
+  </p>
+
+  @if (facade.catalogState() === 'error') {
+    <div class="stack">
+      <app-alert-message
+        kind="error"
+        [message]="facade.message() ?? messages.catalogFailed"
+        [retryable]="true"
+        (retry)="facade.init()"
+      />
+    </div>
+  }
+
+  <div class="shell">
+    <section class="card users" aria-labelledby="users-title">
+      <h2 class="section-title first" id="users-title">1. Selecciona un usuario existente</h2>
+      <p class="sub">Referencia proveniente de Seguridad NOVA.</p>
+      <div class="field">
+        <label for="user-search">Buscar Usuario</label>
+        <input
+          id="user-search"
+          type="search"
+          autocomplete="off"
+          placeholder="Identificador o nombre"
+          [value]="facade.query()"
+          [attr.aria-invalid]="facade.formErrors().user ? 'true' : null"
+          [attr.aria-describedby]="facade.formErrors().user ? 'user-error' : null"
+          (input)="onQuery($event)"
+        />
+        @if (facade.formErrors().user; as text) {
+          <p class="field-error" id="user-error" role="alert">{{ text }}</p>
+        }
+      </div>
+      @switch (facade.usersState()) {
+        @case ('error') {
+          <app-alert-message
+            kind="error"
+            [message]="facade.message() ?? messages.usersFailed"
+            [retryable]="true"
+            (retry)="facade.search(facade.query())"
+          />
+        }
+        @default {
+          @if (facade.usersState() === 'ready' && facade.users().length === 0) {
+            <p class="empty" role="status">{{ messages.noUsers }}</p>
+          }
+          <ul class="user-list" aria-label="Usuarios">
+            @for (user of facade.users(); track user.id) {
+              <li>
+                <button
+                  class="user-item"
+                  type="button"
+                  [class.active]="facade.selected()?.id === user.id"
+                  [attr.aria-pressed]="facade.selected()?.id === user.id"
+                  (click)="facade.selectUser(user)"
+                >
+                  <span class="user-name">{{ user.name }}</span>
+                  <span class="user-meta">{{ user.username }} · {{ roleText(user) }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <div class="scope">
+      <section class="card head" aria-live="polite">
+        <div>
+          <h2 class="section-title first">2. {{ summaryTitle() }}</h2>
+          <p class="sub">
+            @if (facade.selected(); as user) {
+              {{ user.username }} · Usuario existente en Seguridad NOVA
+            } @else {
+              {{ messages.selectUser }}
+            }
+          </p>
+        </div>
+        @if (facade.canAdminister()) {
+          <button
+            class="btn btn-primary"
+            type="button"
+            [disabled]="facade.saving()"
+            (click)="facade.beginSave()"
+          >
+            Guardar configuración
+          </button>
+        }
+      </section>
+
+      @if (facade.notice(); as text) {
+        <div class="stack">
+          <app-alert-message
+            [kind]="facade.uncertain() || text === messages.nothingToSave ? 'warning' : 'error'"
+            [message]="text"
+          />
+        </div>
+      }
+      @if (facade.integralAccess()) {
+        <p class="note stack">{{ messages.adminNote }}</p>
+      }
+      @if (!facade.canAdminister()) {
+        <p class="note stack">Solo consulta: tu rol no permite modificar el alcance.</p>
+      }
+
+      @if (facade.catalog(); as catalog) {
+        @if (facade.canAdminister()) {
+          <div class="stack">
+            <app-scope-form
+              [form]="facade.form()"
+              [catalog]="catalog"
+              [sites]="facade.sites()"
+              [errors]="facade.formErrors()"
+              [disabled]="!facade.selected()"
+              (businessChange)="facade.setBusiness($event)"
+              (siteChange)="facade.setSite($event)"
+              (typeToggle)="facade.toggleFormType($event)"
+              (startChange)="facade.setStart($event)"
+              (endChange)="facade.setEnd($event)"
+              (add)="facade.addToSummary()"
+            />
+          </div>
+        }
+      }
+
+      <section class="card summary" aria-labelledby="summary-title">
+        <div class="summary-head">
+          <h2 class="section-title first" id="summary-title">Resumen del alcance</h2>
+          <span class="pending-count" role="status">
+            {{
+              facade.pendingCount() === 0
+                ? 'Sin cambios pendientes.'
+                : facade.pendingCount() + ' cambio(s) sin guardar.'
+            }}
+          </span>
+        </div>
+        @if (!facade.selected()) {
+          <p class="empty">{{ messages.selectUser }}</p>
+        } @else {
+          @switch (facade.assignmentsState()) {
+            @case ('loading') {
+              <p class="empty" role="status">Cargando asignaciones…</p>
+            }
+            @case ('error') {
+              <app-alert-message
+                kind="error"
+                [message]="facade.message() ?? messages.assignmentsFailed"
+                [retryable]="true"
+                (retry)="facade.retryAssignments()"
+              />
+            }
+            @default {
+              @if (facade.rows().length === 0) {
+                <p class="empty" role="status">{{ messages.noAssignments }}</p>
+              } @else {
+                <app-scope-summary
+                  [rows]="facade.rows()"
+                  [canAdminister]="facade.canAdminister()"
+                  [compact]="viewport.compact()"
+                  (modify)="openModify($event)"
+                  (removeNew)="facade.removeNew($event)"
+                  (revert)="facade.revertModification($event)"
+                />
+              }
+            }
+          }
+        }
+        <p class="note">
+          La confirmación revisa únicamente el alcance de información y conserva las vigencias
+          históricas. Una asignación no se elimina: se cierra o se corrige con su motivo. Un alcance
+          vencido o futuro no autoriza datos hoy.
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <!-- Confirmación (MSG-041) -->
+  <app-modal
+    [open]="facade.confirming()"
+    title="Confirmar configuración de acceso"
+    (closed)="facade.cancelConfirm()"
+  >
+    <p class="confirm-question">{{ messages.confirmSave }}</p>
+    <p class="note">
+      <b>{{ facade.selected()?.name }}</b> ({{ facade.selected()?.username }})<br />
+      Está por actualizar exclusivamente el alcance de información permitido dentro de APUNTASA.
+    </p>
+    <ul class="confirm-list">
+      @for (row of facade.rows(); track row.key) {
+        @if (row.pending) {
+          <li>
+            <b>{{ row.pending === 'NEW' ? 'Nuevo' : 'Modificado' }}:</b>
+            {{ row.business.label }} → {{ row.site.label }} → {{ row.formType.label }}
+          </li>
+        }
+      }
+    </ul>
+    <div actions>
+      <button class="btn btn-secondary" type="button" (click)="facade.cancelConfirm()">
+        Cancelar
+      </button>
+      <button
+        class="btn btn-primary"
+        type="button"
+        [disabled]="facade.saving()"
+        (click)="facade.confirmSave()"
+      >
+        {{ facade.saving() ? 'Guardando…' : 'Sí, guardar configuración' }}
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- Modificar vigencia -->
+  <app-modal [open]="!!editing()" title="Modificar vigencia" (closed)="closeModify()">
+    @if (editing(); as current) {
+      <p class="note">{{ current.title }}</p>
+      <div class="edit-grid">
+        <app-date-field
+          label="Fecha Inicio"
+          [value]="current.start"
+          (valueChange)="patchEditing({ start: $event })"
+        />
+        <app-date-field
+          label="Fecha Fin"
+          [value]="current.end"
+          (valueChange)="patchEditing({ end: $event })"
+        />
+      </div>
+      @if (current.startLocked) {
+        <p class="hint">{{ messages.startUsed }}</p>
+      }
+      <div class="field">
+        <label for="reason">Motivo del cambio *</label>
+        <textarea
+          id="reason"
+          rows="3"
+          [value]="current.reason"
+          [attr.aria-invalid]="current.error ? 'true' : null"
+          (input)="onReason($event)"
+        ></textarea>
+      </div>
+      @if (current.error; as text) {
+        <p class="field-error" role="alert">{{ text }}</p>
+      }
+    }
+    <div actions>
+      <button class="btn btn-secondary" type="button" (click)="closeModify()">Cancelar</button>
+      <button class="btn btn-primary" type="button" (click)="applyModify()">Aplicar cambio</button>
+    </div>
+  </app-modal>
+</div>

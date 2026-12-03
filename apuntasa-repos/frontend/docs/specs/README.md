@@ -14,7 +14,7 @@ Fuentes: `documentos/specs/` (desglose del Documento Funcional V4.2.0) y el HTML
 | 3     | Descarga de Reportes   | `reports`        | `/reportes`    | CU-CD-06, CU-BC03-03                       | 9.8                   | Hecho (mock) |
 | 4     | Gestión de Formularios | `forms`          | `/formularios` | CU-BC02-01                                 | 9.9 a 9.11            | Hecho (mock) |
 | 5     | Gestión de Servicios   | `services`       | `/servicios`   | CU-BC01-01, 04, 05, 06, 08; CU-BC05-02     | 9.12 a 9.14           | Hecho (mock) |
-| 6     | Configurar Accesos     | `access-scope`   | `/accesos`     | CU-BC04-01                                 | 9.15                  | Provisional  |
+| 6     | Configurar Accesos     | `access-scope`   | `/accesos`     | CU-BC04-01                                 | 9.15                  | Hecho (mock) |
 
 ## Convenciones
 

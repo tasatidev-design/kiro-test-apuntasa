@@ -1,0 +1,68 @@
+<section class="card scope-form" aria-labelledby="scope-form-title">
+  <h2 class="section-title first" id="scope-form-title">Alcance de información</h2>
+  <p class="help">
+    Selecciona Negocio, luego Planta/Sede y uno o más Tipos de Formulario. Cada Tipo genera una
+    asignación propia; no se crean combinaciones cruzadas.
+  </p>
+  <div class="grid">
+    <app-select-field
+      label="1 · Negocio"
+      placeholder="Seleccione"
+      [options]="businesses()"
+      [value]="form().businessId"
+      [disabled]="disabled()"
+      (valueChange)="businessChange.emit($event)"
+    />
+    <app-select-field
+      label="2 · Planta/Sede"
+      placeholder="Seleccione"
+      [options]="siteOptions()"
+      [value]="form().siteId"
+      [disabled]="disabled() || !form().businessId"
+      [hint]="form().businessId ? null : 'Seleccione primero un Negocio.'"
+      (valueChange)="siteChange.emit($event)"
+    />
+    <app-date-field
+      label="Fecha Inicio *"
+      [value]="form().start"
+      [error]="errors().start ?? null"
+      (valueChange)="startChange.emit($event)"
+    />
+    <app-date-field
+      label="Fecha Fin"
+      [value]="form().end"
+      [error]="errors().end ?? null"
+      (valueChange)="endChange.emit($event)"
+    />
+  </div>
+  <fieldset class="types" [disabled]="disabled()" [class.invalid]="errors().combination">
+    <legend>3 · Tipo de Formulario</legend>
+    <div class="type-options">
+      @for (type of catalog().formTypes; track type.id) {
+        <label class="type-check">
+          <input
+            type="checkbox"
+            [checked]="form().formTypeIds.includes(type.id)"
+            [attr.aria-invalid]="errors().combination ? 'true' : null"
+            (change)="typeToggle.emit(type.id)"
+          />
+          {{ type.label }}
+        </label>
+      }
+    </div>
+    @if (errors().combination; as text) {
+      <p class="field-error" role="alert">{{ text }}</p>
+    }
+  </fieldset>
+  @if (errors().period; as text) {
+    <p class="field-error period-error" role="alert">{{ text }}</p>
+  }
+  <p class="hint">
+    Fecha Fin vacía: sin fecha de término. Inicio y Fin son inclusivos por día completo.
+  </p>
+  <div class="actions">
+    <button class="btn btn-secondary" type="button" [disabled]="disabled()" (click)="add.emit()">
+      Agregar al resumen
+    </button>
+  </div>
+</section>

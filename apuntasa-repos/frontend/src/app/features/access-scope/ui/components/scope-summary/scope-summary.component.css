@@ -1,0 +1,109 @@
+:host {
+  display: block;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nowrap {
+  white-space: nowrap;
+}
+tr.expired td {
+  color: var(--nova-muted);
+}
+.was {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--nova-muted);
+}
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--error);
+  white-space: normal;
+}
+.tag {
+  display: inline-flex;
+  margin-right: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #edf3f8;
+  color: var(--primary-container);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tag.green {
+  background: #e3f6ea;
+  color: #1c6b3a;
+}
+.tag.blue {
+  background: #e6edf7;
+  color: var(--nova-brand);
+}
+.tag.gray {
+  background: #ececf1;
+  color: #5b5f69;
+}
+.tag.pending {
+  background: #fff3d6;
+  color: #7a5600;
+}
+.actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.action-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--nova-border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--nova-brand);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cards {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.row-card {
+  padding: 12px;
+  border: 1px solid var(--nova-soft);
+  border-radius: 8px;
+}
+.row-card.expired {
+  background: #f7f7fa;
+}
+.row-card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--primary-container);
+}
+.period {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.tags,
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+@media (max-width: 899px) {
+  .action-btn {
+    min-height: 44px;
+  }
+}

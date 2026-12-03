@@ -1,0 +1,116 @@
+<ng-template #statusTags let-row>
+  <span
+    class="tag"
+    [class.green]="row.status === 'CURRENT'"
+    [class.blue]="row.status === 'FUTURE'"
+    [class.gray]="row.status === 'EXPIRED'"
+    >{{ statusText(row) }}</span
+  >
+  @if (row.pending === 'NEW') {
+    <span class="tag pending">Nuevo</span>
+  } @else if (row.pending === 'EDITED') {
+    <span class="tag pending">Modificado</span>
+  }
+</ng-template>
+<ng-template #actions let-row>
+  @if (canAdminister()) {
+    @if (!row.existing) {
+      <button class="action-btn" type="button" (click)="removeNew.emit(row.key)">Quitar</button>
+    } @else {
+      <button
+        class="action-btn"
+        type="button"
+        [attr.aria-label]="
+          'Modificar vigencia de ' +
+          row.business.label +
+          ' ' +
+          row.site.label +
+          ' ' +
+          row.formType.label
+        "
+        (click)="modify.emit(row.key)"
+      >
+        Modificar vigencia
+      </button>
+      @if (row.pending === 'EDITED') {
+        <button class="action-btn" type="button" (click)="revert.emit(row.key)">Restablecer</button>
+      }
+    }
+  }
+</ng-template>
+
+@if (compact()) {
+  <div class="cards">
+    @for (row of rows(); track row.key) {
+      <article class="row-card" [class.expired]="row.status === 'EXPIRED'">
+        <header>
+          <b>{{ row.business.label }} · {{ row.site.label }}</b>
+          <span class="tag type">{{ row.formType.label }}</span>
+        </header>
+        <p class="period">{{ period(row) }}</p>
+        @if (original(row); as before) {
+          <p class="was">Antes: {{ before }}</p>
+        }
+        @if (row.reason) {
+          <p class="was">Motivo: {{ row.reason }}</p>
+        }
+        <div class="tags">
+          <ng-container *ngTemplateOutlet="statusTags; context: { $implicit: row }" />
+        </div>
+        @if (row.error) {
+          <p class="field-error" role="alert">{{ row.error }}</p>
+        }
+        <div class="row-actions">
+          <ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" />
+        </div>
+      </article>
+    }
+  </div>
+} @else {
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Resumen del alcance">
+    <table class="data-table">
+      <caption class="sr-only">
+        Asignaciones de alcance del Usuario
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Negocio</th>
+          <th scope="col">Sede</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Vigencia</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.key) {
+          <tr [class.expired]="row.status === 'EXPIRED'">
+            <td>{{ row.business.label }}</td>
+            <td>{{ row.site.label }}</td>
+            <td>
+              <span class="tag type">{{ row.formType.label }}</span>
+            </td>
+            <td class="nowrap">
+              {{ period(row) }}
+              @if (original(row); as before) {
+                <small class="was">Antes: {{ before }}</small>
+              }
+              @if (row.reason) {
+                <small class="was">Motivo: {{ row.reason }}</small>
+              }
+              @if (row.error) {
+                <small class="field-error" role="alert">{{ row.error }}</small>
+              }
+            </td>
+            <td class="nowrap">
+              <ng-container *ngTemplateOutlet="statusTags; context: { $implicit: row }" />
+            </td>
+            <td class="actions-cell">
+              <ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
