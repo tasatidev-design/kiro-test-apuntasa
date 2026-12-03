@@ -3,7 +3,12 @@ import { Injectable, computed, signal } from '@angular/core';
 export type Role = 'ADMINISTRADOR' | 'EDITOR' | 'VISUALIZADOR';
 
 export type Capability =
-  'GRAFICOS_CONSULTAR' | 'RESULTADOS_CONSULTAR' | 'RESULTADOS_REGISTRAR' | 'REPORTES_CONSULTAR';
+  | 'GRAFICOS_CONSULTAR'
+  | 'RESULTADOS_CONSULTAR'
+  | 'RESULTADOS_REGISTRAR'
+  | 'REPORTES_CONSULTAR'
+  | 'REPORTES_ACTUALIZAR'
+  | 'REPORTES_EXPORTAR';
 
 export interface CurrentUser {
   readonly displayName: string;
@@ -18,14 +23,24 @@ const CAPABILITIES: Record<Role, readonly Capability[]> = {
     'RESULTADOS_CONSULTAR',
     'RESULTADOS_REGISTRAR',
     'REPORTES_CONSULTAR',
+    'REPORTES_ACTUALIZAR',
+    'REPORTES_EXPORTAR',
   ],
   EDITOR: [
     'GRAFICOS_CONSULTAR',
     'RESULTADOS_CONSULTAR',
     'RESULTADOS_REGISTRAR',
     'REPORTES_CONSULTAR',
+    'REPORTES_ACTUALIZAR',
+    'REPORTES_EXPORTAR',
   ],
-  VISUALIZADOR: ['GRAFICOS_CONSULTAR', 'RESULTADOS_CONSULTAR', 'REPORTES_CONSULTAR'],
+  // El Visualizador consulta y descarga, pero no actualiza registros (5.0.1, CA-CD-06-014).
+  VISUALIZADOR: [
+    'GRAFICOS_CONSULTAR',
+    'RESULTADOS_CONSULTAR',
+    'REPORTES_CONSULTAR',
+    'REPORTES_EXPORTAR',
+  ],
 };
 
 /**

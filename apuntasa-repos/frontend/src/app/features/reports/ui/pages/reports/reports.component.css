@@ -1,0 +1,24 @@
+.state {
+  margin: 14px 0 0;
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--nova-muted);
+}
+.mobile-only {
+  display: none;
+}
+.scrim {
+  display: none;
+}
+@media (max-width: 899px) {
+  .mobile-only {
+    display: inline-flex;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(0, 18, 39, 0.56);
+  }
+}

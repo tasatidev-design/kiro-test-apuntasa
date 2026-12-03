@@ -1,25 +1,56 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Viewport } from '../../../../../core/layout/viewport';
+import { AlertMessageComponent } from '../../../../../shared/ui/alert-message/alert-message.component';
 import { PageHeaderComponent } from '../../../../../shared/ui/page-header/page-header.component';
+import { ReportsFacade } from '../../../application/facades/reports.facade';
+import {
+  ReportFiltersComponent,
+  type ContextChange,
+  type DateChange,
+} from '../../components/report-filters/report-filters.component';
+import { ReportResultsComponent } from '../../components/report-results/report-results.component';
 
-/** Página provisional. Casos de uso: CU-CD-06, CU-BC03-03. */
+/** Contenedor delgado de Descarga de Reportes (CU-BC03-03, CU-CD-06). La lógica vive en la facade. */
 @Component({
   selector: 'app-reports',
-  imports: [PageHeaderComponent],
-  template: `
-    <app-page-header
-      title="Descarga de Reportes"
-      subtitle="Consulta y exportación de los registros capturados en los formularios."
-    />
-    <p class="pending">Vista pendiente de construcción.</p>
-  `,
-  styles: `
-    .pending {
-      margin: 0;
-      padding: 18px 24px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-  `,
+  imports: [
+    PageHeaderComponent,
+    AlertMessageComponent,
+    ReportFiltersComponent,
+    ReportResultsComponent,
+  ],
+  templateUrl: './reports.component.html',
+  styleUrl: './reports.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ReportsPageComponent {}
+export class ReportsComponent {
+  protected readonly facade = inject(ReportsFacade);
+  protected readonly viewport = inject(Viewport);
+  protected readonly filtersOpen = signal(false);
+
+  constructor() {
+    void this.facade.init();
+  }
+
+  protected onContext(change: ContextChange): void {
+    this.facade.setContext(change.key, change.value);
+  }
+
+  protected onDate(change: DateChange): void {
+    this.facade.setDate(change.key, change.value);
+  }
+
+  protected search(): void {
+    this.filtersOpen.set(false);
+    void this.facade.search();
+  }
+
+  protected clear(): void {
+    this.facade.clear();
+  }
+
+  protected refresh(): void {
+    this.filtersOpen.set(false);
+    void this.facade.refresh();
+  }
+}

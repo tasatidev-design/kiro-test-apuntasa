@@ -1,0 +1,66 @@
+<app-page-header
+  title="Descarga de Reportes"
+  subtitle="Consulta y exportación de los registros capturados en los formularios."
+>
+  <button class="btn btn-secondary mobile-only" type="button" (click)="filtersOpen.set(true)">
+    ☰ Filtros
+  </button>
+</app-page-header>
+
+<div class="content">
+  @switch (facade.state()) {
+    @case ('loading') {
+      <p class="state" role="status">Cargando filtros…</p>
+    }
+    @case ('error') {
+      <app-alert-message
+        kind="error"
+        message="No se pudieron cargar los filtros disponibles."
+        [retryable]="true"
+        (retry)="facade.init()"
+      />
+    }
+    @case ('no-scope') {
+      <app-alert-message kind="warning" [message]="facade.noScopeMessage" />
+    }
+    @default {
+      <app-report-filters
+        [filters]="facade.filters()"
+        [options]="facade.options()"
+        [periodErrors]="facade.periodErrors()"
+        [canUpdate]="facade.canUpdate()"
+        [canDownload]="facade.canDownload()"
+        [busy]="facade.loading()"
+        [exporting]="facade.exporting()"
+        [sheetOpen]="filtersOpen()"
+        (contextChange)="onContext($event)"
+        (dateChange)="onDate($event)"
+        (search)="search()"
+        (clear)="clear()"
+        (refresh)="refresh()"
+        (download)="facade.download()"
+        (closeSheet)="filtersOpen.set(false)"
+      />
+      @if (filtersOpen()) {
+        <div class="scrim" (click)="filtersOpen.set(false)"></div>
+      }
+
+      <app-report-results
+        [state]="facade.resultState()"
+        [rows]="facade.rows()"
+        [total]="facade.total()"
+        [page]="facade.page()"
+        [pageSize]="facade.pageSize()"
+        [message]="facade.message()"
+        [stale]="facade.stale()"
+        [compact]="viewport.compact()"
+        [canDownload]="facade.canDownload()"
+        [exporting]="facade.exporting()"
+        (pageChange)="facade.changePage($event)"
+        (pageSizeChange)="facade.changePageSize($event)"
+        (retry)="facade.retry()"
+        (download)="facade.download()"
+      />
+    }
+  }
+</div>

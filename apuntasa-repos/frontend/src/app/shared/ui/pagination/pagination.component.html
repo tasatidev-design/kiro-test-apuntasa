@@ -1,0 +1,76 @@
+<nav class="bar" aria-label="Paginación de resultados">
+  <div class="meta">
+    <span
+      ><strong>{{ total() }}</strong> datos totales</span
+    >
+    <span>Mostrando {{ range().from }}–{{ range().to }} de {{ total() }}</span>
+    <label class="size">
+      <span>Ver</span>
+      <select aria-label="Cantidad de registros por página" (change)="changeSize($event)">
+        @for (size of pageSizes(); track size) {
+          <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+        }
+      </select>
+      <span>por página</span>
+    </label>
+  </div>
+  <div class="controls">
+    <button
+      type="button"
+      class="page-btn"
+      aria-label="Primera página"
+      title="Primera página"
+      [disabled]="atStart()"
+      (click)="go(1)"
+    >
+      «
+    </button>
+    <button
+      type="button"
+      class="page-btn"
+      aria-label="Página anterior"
+      title="Página anterior"
+      [disabled]="atStart()"
+      (click)="go(page() - 1)"
+    >
+      ‹
+    </button>
+    @for (token of tokens(); track $index) {
+      @if (token === 'ellipsis') {
+        <span class="ellipsis" aria-hidden="true">…</span>
+      } @else {
+        <button
+          type="button"
+          class="page-btn"
+          [class.active]="token === page()"
+          [attr.aria-current]="token === page() ? 'page' : null"
+          [attr.aria-label]="'Página ' + token"
+          (click)="go(token)"
+        >
+          {{ token }}
+        </button>
+      }
+    }
+    <button
+      type="button"
+      class="page-btn"
+      aria-label="Página siguiente"
+      title="Página siguiente"
+      [disabled]="atEnd()"
+      (click)="go(page() + 1)"
+    >
+      ›
+    </button>
+    <button
+      type="button"
+      class="page-btn"
+      aria-label="Última página"
+      title="Última página"
+      [disabled]="atEnd()"
+      (click)="go(pages())"
+    >
+      »
+    </button>
+    <span class="info">Página {{ pages() === 0 ? 0 : page() }} de {{ pages() }}</span>
+  </div>
+</nav>

@@ -1,0 +1,132 @@
+<div class="result-head">
+  <h2 class="result-title">Resultados</h2>
+  <div class="head-right">
+    <span class="count" role="status">{{ countText() }}</span>
+    <button
+      class="btn btn-green mobile-download"
+      type="button"
+      [disabled]="!canDownload()"
+      (click)="download.emit()"
+    >
+      {{ exporting() ? 'Preparando archivo…' : 'Descargar Excel' }}
+    </button>
+  </div>
+</div>
+<p class="legend">
+  <b>Tipo de Formulario</b> corresponde únicamente a CTP, CTQ, Pruebas o Reg. PROD.
+  <b>Pregunta</b> es la variable, <b>Valor</b> es el dato registrado y <b>Unidad</b> la unidad
+  efectiva de la captura numérica.
+</p>
+
+@if (message(); as text) {
+  <div class="alert-wrap">
+    <app-alert-message
+      kind="error"
+      [message]="text"
+      [retryable]="state() === 'error'"
+      (retry)="retry.emit()"
+    />
+  </div>
+}
+
+<section
+  class="card table-card"
+  aria-label="Resultados de la consulta"
+  [attr.aria-busy]="state() === 'loading'"
+>
+  @switch (state()) {
+    @case ('idle') {
+      <p class="empty" role="status">{{ messages.idle }}</p>
+    }
+    @case ('empty') {
+      <p class="empty" role="status">{{ messages.noResults }}</p>
+    }
+    @case ('error') {
+      <p class="empty">No se muestran resultados porque la consulta no se completó.</p>
+    }
+    @case ('loading') {
+      @if (!hasRows()) {
+        <p class="empty" role="status">Consultando resultados…</p>
+      }
+    }
+  }
+
+  @if (hasRows()) {
+    @if (stale()) {
+      <p class="stale" role="status">{{ messages.stale }}</p>
+    }
+    @if (compact()) {
+      <div class="cards">
+        @for (group of groups(); track group.key) {
+          <article class="group">
+            <header class="group-head">
+              <div>
+                <div class="when">{{ date(group.date) }} · {{ group.time }}</div>
+                <div class="ctx">
+                  {{ group.business }} · {{ group.site }} · {{ group.category }}
+                </div>
+                <div class="ctx">{{ group.process }} · {{ group.equipment }}</div>
+              </div>
+              <span class="tag">{{ group.formType }}</span>
+            </header>
+            <dl class="items">
+              @for (item of group.items; track $index) {
+                <div class="item">
+                  <dt>
+                    <small>Pregunta</small>
+                    {{ item.question }}
+                  </dt>
+                  <dd>{{ item.value }}{{ item.unit ? ' ' + item.unit : '' }}</dd>
+                </div>
+              }
+            </dl>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de resultados">
+        <table class="data-table">
+          <caption class="sr-only">
+            Respuestas registradas que cumplen los filtros
+          </caption>
+          <thead>
+            <tr>
+              @for (column of columns; track column) {
+                <th scope="col">{{ column }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track $index) {
+              <tr>
+                <td>{{ date(row.date) }}</td>
+                <td>{{ row.time }}</td>
+                <td>{{ row.business }}</td>
+                <td>{{ row.site }}</td>
+                <td>{{ row.category }}</td>
+                <td>{{ row.process }}</td>
+                <td>{{ row.equipment }}</td>
+                <td>
+                  <span class="tag">{{ row.formType }}</span>
+                </td>
+                <td>{{ row.question }}</td>
+                <td>{{ row.value }}</td>
+                <td>{{ row.unit }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  @if (state() === 'data' || state() === 'empty' || (state() === 'loading' && total() > 0)) {
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [total]="total()"
+      (pageChange)="pageChange.emit($event)"
+      (pageSizeChange)="pageSizeChange.emit($event)"
+    />
+  }
+</section>
