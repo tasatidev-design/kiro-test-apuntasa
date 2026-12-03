@@ -1,0 +1,87 @@
+<app-modal [title]="title()" size="large" [open]="open()" (closed)="closed.emit()">
+  <div class="toolbar">
+    <app-select-field
+      label="Tipo de Formulario"
+      [options]="typeOptions()"
+      [value]="typeId()"
+      (valueChange)="typeChange.emit($event)"
+    />
+    <p class="info">{{ info() }}</p>
+  </div>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="state" role="status">Cargando resumen…</p>
+    }
+    @case ('error') {
+      <app-alert-message
+        kind="error"
+        [message]="failure"
+        [retryable]="true"
+        (retry)="retry.emit()"
+      />
+    }
+    @default {
+      @if (hasColumns() && matrix(); as m) {
+        <div
+          class="matrix-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Matriz de resultados del día"
+        >
+          <table>
+            <caption class="sr-only">
+              Respuestas por Pregunta y Hora real
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Pregunta / Variable</th>
+                @for (column of m.columns; track column.time) {
+                  <th scope="col">
+                    <span class="time">{{ column.time }}</span>
+                    @if (column.sync !== 'SYNCED') {
+                      <span class="sync">Por sincronizar</span>
+                    }
+                    @if (editableTimes().has(column.time)) {
+                      <button type="button" class="edit-btn" (click)="edit.emit(column.time)">
+                        Editar
+                      </button>
+                    } @else {
+                      <span class="readonly">Solo consulta</span>
+                    }
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of m.rows; track row.questionId) {
+                <tr>
+                  <th scope="row" class="name">
+                    {{ row.name }}
+                    @if (row.unit) {
+                      <span class="unit">({{ row.unit }})</span>
+                    }
+                  </th>
+                  @for (cell of row.cells; track $index) {
+                    <td class="value">{{ cell }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Deslice horizontalmente para consultar las demás horas.</p>
+      } @else {
+        <p class="empty" role="status">{{ emptyMessage() }}</p>
+      }
+      <p class="note">
+        Cierre: 00:00 America/Lima, según fecha del servidor. La edición del día actual requiere
+        permiso, alcance y Formulario activo; los días anteriores son de solo consulta.
+      </p>
+    }
+  }
+
+  <div actions>
+    <button class="btn btn-primary" type="button" (click)="closed.emit()">Cerrar</button>
+  </div>
+</app-modal>

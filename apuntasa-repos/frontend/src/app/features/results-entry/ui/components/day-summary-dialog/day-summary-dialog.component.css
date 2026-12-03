@@ -1,0 +1,127 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.toolbar app-select-field {
+  min-width: 220px;
+}
+.info {
+  margin: 0;
+  font-size: 12px;
+  color: var(--nova-muted);
+}
+.state,
+.empty {
+  margin: 0;
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--nova-muted);
+  background: #f3f3f8;
+  border: 1px dashed var(--nova-border);
+  border-radius: 6px;
+}
+.state {
+  border-style: solid;
+  border-color: transparent;
+}
+.matrix-wrap {
+  overflow: auto;
+  border: 1px solid var(--nova-soft);
+  border-radius: 6px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  padding: 10px 12px;
+  background: var(--nova-brand);
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: top;
+}
+thead th:first-child {
+  text-align: left;
+}
+.time {
+  display: block;
+  font-size: 15px;
+}
+.sync {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 400;
+  color: #ffe9a8;
+}
+.readonly {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 400;
+  color: #d8e7fa;
+}
+.edit-btn {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--primary-container);
+  font-size: 11px;
+  font-weight: 700;
+}
+tbody th.name,
+tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--nova-soft);
+}
+tbody th.name {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+tbody tr:nth-child(even) th.name,
+tbody tr:nth-child(even) td {
+  background: #f9f9fd;
+}
+.unit {
+  font-weight: 400;
+  color: var(--nova-muted);
+}
+.value {
+  text-align: center;
+}
+.hint,
+.note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--nova-muted);
+}
+.hint {
+  display: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .hint {
+    display: block;
+  }
+}

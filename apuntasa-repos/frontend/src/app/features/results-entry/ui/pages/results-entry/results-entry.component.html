@@ -1,0 +1,194 @@
+@let inWorkspace = facade.screen() === 'workspace';
+<app-page-header
+  [title]="inWorkspace ? (facade.process()?.label ?? '') : 'Ingreso de Resultados'"
+  [backLabel]="inWorkspace ? 'Volver a la selección de contexto' : undefined"
+  [badge]="inWorkspace ? facade.contextBadge() : undefined"
+  (back)="facade.back()"
+/>
+
+<div class="content">
+  @if (!inWorkspace) {
+    <!-- PANTALLA 1: selección de contexto -->
+    @switch (facade.contextState()) {
+      @case ('loading') {
+        <p class="state" role="status">Cargando contexto…</p>
+      }
+      @case ('error') {
+        <app-alert-message
+          kind="error"
+          message="No se pudo cargar el contexto disponible."
+          [retryable]="true"
+          (retry)="facade.init()"
+        />
+      }
+      @case ('no-scope') {
+        <app-alert-message kind="warning" [message]="facade.noScopeMessage" />
+      }
+      @default {
+        <app-context-selector
+          [businesses]="facade.businesses()"
+          [sites]="facade.sites()"
+          [categories]="facade.categories()"
+          [businessId]="facade.businessId()"
+          [siteId]="facade.siteId()"
+          [categoryFilter]="facade.categoryFilter()"
+          (business)="facade.selectBusiness($event)"
+          (site)="facade.selectSite($event)"
+          (category)="facade.setCategoryFilter($event)"
+        />
+        <p class="note">
+          La información disponible para registro se encuentra segmentada según los accesos
+          asignados al usuario.
+        </p>
+        <app-process-grid
+          [groups]="facade.visibleGroups()"
+          [state]="facade.groupsState()"
+          [hasSite]="!!facade.siteId()"
+          (select)="facade.openProcess($event)"
+          (retry)="facade.retryProcesses()"
+        />
+      }
+    }
+  } @else {
+    <!-- PANTALLA 2: captura por Hora -->
+    @switch (facade.workspaceState()) {
+      @case ('error') {
+        <app-alert-message
+          kind="error"
+          [message]="messages.inspectionNotRecoverable"
+          [retryable]="true"
+          (retry)="facade.retryWorkspace()"
+        />
+      }
+      @default {
+        @if (facade.setup(); as setup) {
+          <app-capture-toolbar
+            [date]="facade.date()"
+            [hourCount]="facade.hourCount()"
+            [canCreate]="canCreate()"
+            (dateChange)="facade.setDate($event)"
+            (hourCountChange)="facade.setHourCount($event)"
+            (newInspection)="openNew()"
+          />
+
+          <app-equipment-selector
+            [options]="setup.equipment"
+            [selected]="facade.equipmentId()"
+            (select)="facade.selectEquipment($event)"
+          />
+
+          <app-form-type-bar
+            [types]="setup.formTypes"
+            [selected]="facade.formTypeId()"
+            (select)="facade.selectFormType($event)"
+          >
+            @if (facade.canRegister()) {
+              <button
+                class="btn btn-green"
+                type="button"
+                [disabled]="!canSave()"
+                (click)="facade.save()"
+              >
+                Guardar
+              </button>
+            }
+            <button class="btn btn-secondary" type="button" (click)="summary.open()">
+              Resumen de Datos del Día
+            </button>
+            <app-connection-bar
+              below
+              [online]="facade.online()"
+              [simulatedOffline]="connection.simulatedOffline()"
+              [pendingCount]="sync.pending().length"
+              [syncing]="sync.syncing()"
+              (simulate)="connection.setSimulatedOffline($event)"
+              (showPending)="showPending()"
+            />
+          </app-form-type-bar>
+
+          @if (facade.workspaceState() === 'loading') {
+            <p class="state" role="status">Cargando…</p>
+          } @else if (facade.form(); as form) {
+            <app-hour-strip
+              [slots]="facade.slots()"
+              [selected]="facade.selectedTime()"
+              [registered]="facade.registeredTimes()"
+              [anchor]="facade.hourAnchor()"
+              [count]="facade.hourCount()"
+              (select)="facade.selectHour($event)"
+            />
+
+            <section class="card entry-card" aria-labelledby="form-data-title">
+              <h2 class="section-title data-title" id="form-data-title">DATOS DEL FORMULARIO</h2>
+
+              @if (facade.editState().reason; as reason) {
+                <app-alert-message kind="info" [message]="reason" />
+              }
+
+              @if (!facade.selectedTime()) {
+                <p class="empty-note">Seleccione una hora para registrar o consultar resultados.</p>
+              } @else {
+                @if (!facade.currentInspection()) {
+                  <p class="hour-note" role="status">{{ messages.noRecordForHour }}</p>
+                } @else if (facade.currentInspection()?.sync !== 'SYNCED') {
+                  <p class="hour-note pending" role="status">
+                    Esta captura está guardada en este dispositivo. Por sincronizar.
+                  </p>
+                }
+                <app-answer-form
+                  [form]="form"
+                  [draft]="facade.draft()"
+                  [issues]="facade.visibleIssues()"
+                  [inspection]="facade.currentInspection()"
+                  [readonly]="!facade.editState().editable"
+                  [meta]="meta()"
+                  (answer)="facade.setAnswer($event.questionId, $event.value)"
+                />
+                @if (facade.formAlert(); as alert) {
+                  <div class="form-alert"><app-alert-message kind="error" [message]="alert" /></div>
+                }
+                <p class="save-note">
+                  Fuera de Especificación solo se advierte; fuera del Rango de Valor se bloquea el
+                  guardado.
+                </p>
+              }
+            </section>
+          } @else if (facade.formNotice(); as notice) {
+            <p class="empty-note" role="status">{{ notice }}</p>
+          }
+        }
+      }
+    }
+  }
+</div>
+
+<app-new-inspection-dialog
+  [open]="newOpen()"
+  [date]="facade.date()"
+  [defaultTime]="defaultTime()"
+  [error]="newError()"
+  (created)="createInspection($event)"
+  (cancelled)="newOpen.set(false)"
+/>
+
+<app-day-summary-dialog
+  [open]="summary.isOpen()"
+  [equipmentLabel]="facade.equipmentLabel()"
+  [date]="facade.date()"
+  [types]="summary.types()"
+  [typeId]="summary.typeId()"
+  [state]="summary.state()"
+  [resolutionKind]="summary.resolutionKind()"
+  [matrix]="summary.matrix()"
+  [editableTimes]="summary.editableTimes()"
+  (typeChange)="summary.setType($event)"
+  (edit)="summary.edit($event)"
+  (retry)="summary.retry()"
+  (closed)="summary.close()"
+/>
+
+<app-pending-captures-dialog
+  [open]="pendingOpen()"
+  [captures]="sync.pending()"
+  (closed)="pendingOpen.set(false)"
+/>

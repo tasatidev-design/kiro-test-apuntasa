@@ -1,0 +1,91 @@
+@let q = question();
+@if (q.kind === 'TITLE') {
+  <h3 class="title-row">{{ q.name }}</h3>
+} @else {
+  <div class="row">
+    <div class="name">
+      <label class="variable-name" [for]="controlId()">
+        {{ q.name }}
+        @if (q.required) {
+          <span class="req" aria-label="Obligatorio">*</span>
+        }
+      </label>
+      @if (meta()) {
+        <div class="meta">{{ meta() }}</div>
+      }
+    </div>
+
+    <div class="control">
+      @switch (q.kind) {
+        @case ('CHOICE') {
+          <select
+            class="value-input"
+            [id]="controlId()"
+            [disabled]="readonly()"
+            [class.invalid]="hasErrors()"
+            [attr.aria-invalid]="hasErrors()"
+            [attr.aria-describedby]="describedBy()"
+            [attr.aria-required]="q.required"
+            (change)="onInput($event)"
+          >
+            <option value="" [selected]="!value()">Seleccione</option>
+            @for (option of q.options; track option.id) {
+              <option [value]="option.id" [selected]="option.id === value()">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        }
+        @case ('TEXT') {
+          <textarea
+            class="value-input text"
+            rows="2"
+            placeholder="Ingresar texto"
+            [id]="controlId()"
+            [value]="value()"
+            [readOnly]="readonly()"
+            [class.invalid]="hasErrors()"
+            [attr.aria-invalid]="hasErrors()"
+            [attr.aria-describedby]="describedBy()"
+            [attr.aria-required]="q.required"
+            (input)="onInput($event)"
+          ></textarea>
+        }
+        @default {
+          <input
+            class="value-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="Ingresar valor"
+            [id]="controlId()"
+            [value]="value()"
+            [readOnly]="readonly()"
+            [class.invalid]="hasErrors()"
+            [class.warn]="!hasErrors() && issues().warnings.length > 0"
+            [attr.aria-invalid]="hasErrors()"
+            [attr.aria-describedby]="describedBy()"
+            [attr.aria-required]="q.required"
+            (input)="onInput($event)"
+          />
+        }
+      }
+      @if (hasErrors() || issues().warnings.length) {
+        <div class="messages" [id]="controlId() + '-msg'">
+          @for (message of issues().errors; track message) {
+            <div class="error-text" role="alert">{{ message }}</div>
+          }
+          @for (message of issues().warnings; track message) {
+            <div class="warn-text" role="status">{{ message }}</div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="unit">{{ q.kind === 'NUMERIC' ? (q.unit ?? '—') : '—' }}</div>
+
+    @if (q.kind === 'NUMERIC') {
+      <div class="range-info">{{ range() }}</div>
+    }
+  </div>
+}

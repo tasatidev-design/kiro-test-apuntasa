@@ -155,6 +155,34 @@ button {
   color: var(--nova-brand);
 }
 
+.btn-green {
+  background: var(--nova-green);
+  border-color: var(--nova-green);
+  color: var(--nova-deep);
+}
+.btn-green:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.section-title {
+  margin: 22px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--primary-container);
+}
+
+.empty-note {
+  padding: 34px;
+  margin-top: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--nova-muted);
+  background: #f3f3f8;
+  border: 1px dashed var(--nova-border);
+  border-radius: 6px;
+}
+
 .chip {
   display: inline-flex;
   padding: 5px 8px;

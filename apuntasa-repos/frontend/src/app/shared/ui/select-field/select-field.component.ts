@@ -13,13 +13,24 @@ let nextId = 0;
   template: `
     <div class="field">
       <label [for]="id">{{ label() }}</label>
-      <select [id]="id" [disabled]="disabled()" (change)="onChange($event)">
+      <select
+        [id]="id"
+        [disabled]="disabled()"
+        [attr.aria-describedby]="hint() ? id + '-hint' : null"
+        (change)="onChange($event)"
+      >
+        @if (placeholder(); as text) {
+          <option value="" [selected]="!value()">{{ text }}</option>
+        }
         @for (option of options(); track option.value) {
           <option [value]="option.value" [selected]="option.value === value()">
             {{ option.label }}
           </option>
         }
       </select>
+      @if (hint(); as text) {
+        <p class="field-hint" [id]="id + '-hint'">{{ text }}</p>
+      }
     </div>
   `,
   styleUrl: '../field.css',
@@ -30,6 +41,10 @@ export class SelectFieldComponent {
   readonly options = input.required<readonly SelectOption[]>();
   readonly value = model<string>('');
   readonly disabled = input(false);
+  /** Si se informa, agrega una primera opción vacía con este texto (p. ej. «Escoger»). */
+  readonly placeholder = input<string | null>(null);
+  /** Texto de ayuda bajo el control. */
+  readonly hint = input<string | null>(null);
 
   protected readonly id = `select-field-${nextId++}`;
   protected readonly hasOptions = computed(() => this.options().length > 0);

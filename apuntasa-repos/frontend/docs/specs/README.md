@@ -10,7 +10,7 @@ Fuentes: `documentos/specs/` (desglose del Documento Funcional V4.2.0) y el HTML
 | ----- | ---------------------- | ---------------- | -------------- | ------------------------------------------ | --------------------- | ------------ |
 | 0     | Shell y navegación     | `core/layout`    | —              | RN-001, RN-002, RNF-009                    | 9.1, 9.18             | Hecho        |
 | 1     | Gráficos de Control    | `control-charts` | `/graficos`    | CU-CD-07, CU-BC03-04                       | 9.2, 9.3              | Hecho (mock) |
-| 2     | Ingreso de Resultados  | `results-entry`  | `/ingreso`     | CU-CD-03, CU-CD-04, CU-BC03-01, CU-BC03-02 | 9.4 a 9.7, 9.16, 9.17 | Provisional  |
+| 2     | Ingreso de Resultados  | `results-entry`  | `/ingreso`     | CU-CD-03, CU-CD-04, CU-BC03-01, CU-BC03-02 | 9.4 a 9.7, 9.16, 9.17 | Hecho (mock) |
 | 3     | Descarga de Reportes   | `reports`        | `/reportes`    | CU-CD-06, CU-BC03-03                       | 9.8                   | Provisional  |
 | 4     | Gestión de Formularios | `forms`          | `/formularios` | CU-BC02-01                                 | 9.9 a 9.11            | Provisional  |
 | 5     | Gestión de Servicios   | `services`       | `/servicios`   | CU-BC01-01, 04, 05, 06, 08; CU-BC05-02     | 9.12 a 9.14           | Provisional  |

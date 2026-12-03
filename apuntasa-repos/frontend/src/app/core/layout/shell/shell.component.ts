@@ -3,12 +3,21 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { CurrentUserStore } from '../../auth/current-user.store';
+import { ConfirmHostComponent } from '../confirm/confirm-host.component';
 import { NAVIGATION } from '../navigation';
 import { PageTitleStrategy } from '../page-title.strategy';
+import { ToastComponent } from '../toast/toast.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    IconComponent,
+    ToastComponent,
+    ConfirmHostComponent,
+  ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

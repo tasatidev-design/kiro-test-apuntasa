@@ -1,0 +1,40 @@
+<h2 class="section-title">HORAS</h2>
+<div class="hours-wrap">
+  <button
+    type="button"
+    class="hour-nav"
+    aria-label="Ver horas anteriores"
+    [disabled]="atStart()"
+    [title]="atStart() ? 'No hay más horas a la izquierda' : 'Ver horas anteriores'"
+    (click)="move(-1)"
+  >
+    ‹
+  </button>
+  <div class="hours" role="group" aria-label="Horas del día">
+    @for (slot of visible(); track slot.time) {
+      <button
+        type="button"
+        class="hour"
+        [class.registered]="registered().has(slot.time)"
+        [class.active]="slot.time === selected()"
+        [class.intermediate]="slot.intermediate"
+        [attr.aria-pressed]="slot.time === selected()"
+        [attr.aria-label]="label(slot)"
+        [title]="label(slot)"
+        (click)="select.emit(slot.time)"
+      >
+        {{ slot.time }}
+      </button>
+    }
+  </div>
+  <button
+    type="button"
+    class="hour-nav"
+    aria-label="Ver más horas"
+    [disabled]="atEnd()"
+    [title]="atEnd() ? 'No hay más horas a la derecha' : 'Ver más horas'"
+    (click)="move(1)"
+  >
+    ›
+  </button>
+</div>
