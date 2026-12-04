@@ -159,9 +159,12 @@
   stroke-linecap: round;
 }
 .master-sidebar-close {
+  /* En la misma fila que el bloque NOVA, centrado con el logo */
+  position: absolute;
+  top: 28px;
+  right: 12px;
   width: 42px;
   height: 42px;
-  margin: 8px 10px 0 auto;
   font-size: 26px;
   line-height: 1;
 }
