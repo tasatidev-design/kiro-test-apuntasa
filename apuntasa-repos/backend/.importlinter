@@ -1,0 +1,81 @@
+[importlinter]
+root_package = apuntasa_api
+include_external_packages = True
+
+[importlinter:contract:context-layers]
+name = Capas hexagonales dentro de cada contexto
+type = layers
+containers =
+    apuntasa_api.operational_structure
+    apuntasa_api.form_management
+    apuntasa_api.result_recording
+    apuntasa_api.data_scope
+    apuntasa_api.functional_audit
+    apuntasa_api.offline_sync
+layers =
+    infrastructure
+    application
+    domain
+
+[importlinter:contract:shared-layers]
+name = Capas del shared kernel
+type = layers
+containers =
+    apuntasa_api.shared
+layers =
+    infrastructure
+    domain
+
+[importlinter:contract:domain-pure]
+name = El dominio no depende de frameworks ni de librerías de E/S
+type = forbidden
+source_modules =
+    apuntasa_api.*.domain
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    pydantic_settings
+    kink
+    uvicorn
+    httpx
+
+[importlinter:contract:application-pure]
+name = La aplicación no depende de frameworks ni de librerías de E/S
+type = forbidden
+source_modules =
+    apuntasa_api.*.application
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    pydantic_settings
+    kink
+    uvicorn
+    httpx
+
+[importlinter:contract:independent-contexts]
+name = Los contextos solo colaboran mediante puertos del shared kernel
+type = independence
+modules =
+    apuntasa_api.operational_structure
+    apuntasa_api.form_management
+    apuntasa_api.result_recording
+    apuntasa_api.data_scope
+    apuntasa_api.functional_audit
+    apuntasa_api.offline_sync
+
+[importlinter:contract:shared-knows-no-context]
+name = El shared kernel no conoce a los contextos ni al composition root
+type = forbidden
+source_modules =
+    apuntasa_api.shared
+forbidden_modules =
+    apuntasa_api.operational_structure
+    apuntasa_api.form_management
+    apuntasa_api.result_recording
+    apuntasa_api.data_scope
+    apuntasa_api.functional_audit
+    apuntasa_api.offline_sync
+    apuntasa_api.bootstrap
+    apuntasa_api.main

@@ -1,0 +1,77 @@
+openapi: 3.1.0
+info:
+  title: APUNTASA API
+  summary: Control operativo de Formularios, Resultados y alcance de datos (NOVA / TASA).
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - health
+      summary: El proceso está vivo
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /ready:
+    get:
+      tags:
+      - health
+      summary: La réplica puede recibir tráfico
+      operationId: ready_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+components:
+  schemas:
+    CheckResponse:
+      properties:
+        nombre:
+          type: string
+          title: Nombre
+        disponible:
+          type: boolean
+          title: Disponible
+      type: object
+      required:
+      - nombre
+      - disponible
+      title: CheckResponse
+    HealthResponse:
+      properties:
+        estado:
+          type: string
+          title: Estado
+      type: object
+      required:
+      - estado
+      title: HealthResponse
+    ReadinessResponse:
+      properties:
+        estado:
+          type: string
+          title: Estado
+        verificaciones:
+          items:
+            $ref: '#/components/schemas/CheckResponse'
+          type: array
+          title: Verificaciones
+      type: object
+      required:
+      - estado
+      - verificaciones
+      title: ReadinessResponse

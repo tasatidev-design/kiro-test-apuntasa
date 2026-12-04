@@ -1,0 +1,100 @@
+[project]
+name = "apuntasa-api"
+version = "0.1.0"
+description = "API de APUNTASA (NOVA / TASA): control operativo de Formularios, Resultados y alcance de datos."
+readme = "README.md"
+requires-python = "==3.13.*"
+dependencies = [
+  "fastapi>=0.165,<1",
+  "uvicorn[standard]>=0.55,<1",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.10,<3",
+  "kink>=0.9,<1",
+]
+
+[dependency-groups]
+dev = [
+  "ruff>=0.17,<0.18",
+  "mypy>=2.4,<3",
+  "import-linter>=2.17,<3",
+  "pytest>=9.2,<10",
+  "pytest-cov>=7,<8",
+  "hypothesis>=6.170,<7",
+  "httpx2>=2.18,<3",
+  "pyyaml>=6,<7",
+  "types-pyyaml>=6,<7",
+  "bandit>=1.9,<2",
+  "pip-audit>=2.10,<3",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/apuntasa_api"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "S", "B", "I", "UP", "ASYNC", "C4", "DTZ", "ERA", "PIE", "RET", "SIM", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+# assert es la forma idiomática de pytest; los tests no se empaquetan en la imagen.
+"tests/**" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apuntasa_api", "scripts", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+files = ["src", "tests", "scripts"]
+warn_unreachable = true
+# kink no tiene anotaciones; su uso queda encapsulado en shared/infrastructure/di.py.
+untyped_calls_exclude = ["kink"]
+
+[[tool.mypy.overrides]]
+# kink no publica anotaciones de tipos (sin py.typed).
+module = ["kink", "kink.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --strict-config --tb=short --import-mode=importlib"
+markers = [
+  "unit: sin E/S",
+  "integration: app completa; las que requieren BD se omiten sin APUNTASA_TEST_DB_DSN",
+  "contract: contratos OpenAPI/DDL/catálogos/eventos",
+  "architecture: reglas de capas y guardas AST",
+  "security: pruebas de seguridad",
+  "e2e: contra un entorno desplegado",
+  "slow: lentas",
+]
+
+# ---------------------------------------------------------------- coverage
+[tool.coverage.run]
+source = ["apuntasa_api"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_empty = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@abstractmethod"]
+
+# ---------------------------------------------------------------- bandit
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]
