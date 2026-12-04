@@ -1,7 +1,11 @@
 <app-page-header
   title="Configurar Accesos"
   subtitle="Configura únicamente el alcance de datos de un usuario existente en Seguridad NOVA."
-/>
+>
+  <div class="module-context">
+    <span class="module-context-label">Módulo</span><strong>APUNTASA</strong>
+  </div>
+</app-page-header>
 <div class="content">
   <div class="overview card">
     <div>
@@ -34,115 +38,128 @@
 
   <div class="shell">
     <section class="card users" aria-labelledby="users-title">
-      <h2 class="section-title first" id="users-title">1. Selecciona un usuario existente</h2>
-      <p class="sub">Referencia proveniente de Seguridad NOVA.</p>
-      <div class="field">
-        <label for="user-search">Buscar Usuario</label>
-        <input
-          id="user-search"
-          type="search"
-          autocomplete="off"
-          placeholder="Identificador o nombre"
-          [value]="facade.query()"
-          [attr.aria-invalid]="facade.formErrors().user ? 'true' : null"
-          [attr.aria-describedby]="facade.formErrors().user ? 'user-error' : null"
-          (input)="onQuery($event)"
-        />
+      <header class="card-head">
+        <span class="step-badge" aria-hidden="true">1</span>
+        <div>
+          <h2 class="card-title" id="users-title">Selecciona un usuario existente</h2>
+          <p class="card-sub">Referencia proveniente de Seguridad NOVA.</p>
+        </div>
+      </header>
+      <div class="card-body">
+        <div class="field search">
+          <label class="sr-only" for="user-search">Buscar Usuario</label>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            id="user-search"
+            type="search"
+            autocomplete="off"
+            placeholder="Buscar por nombre o usuario"
+            [value]="facade.query()"
+            [attr.aria-invalid]="facade.formErrors().user ? 'true' : null"
+            [attr.aria-describedby]="facade.formErrors().user ? 'user-error' : null"
+            (input)="onQuery($event)"
+          />
+        </div>
         @if (facade.formErrors().user; as text) {
           <p class="field-error" id="user-error" role="alert">{{ text }}</p>
         }
-      </div>
-      @switch (facade.usersState()) {
-        @case ('error') {
-          <app-alert-message
-            kind="error"
-            [message]="facade.message() ?? messages.usersFailed"
-            [retryable]="true"
-            (retry)="facade.search(facade.query())"
-          />
-        }
-        @default {
-          @if (facade.usersState() === 'ready' && facade.users().length === 0) {
-            <p class="empty" role="status">{{ messages.noUsers }}</p>
+        @switch (facade.usersState()) {
+          @case ('error') {
+            <app-alert-message
+              kind="error"
+              [message]="facade.message() ?? messages.usersFailed"
+              [retryable]="true"
+              (retry)="facade.search(facade.query())"
+            />
           }
-          <ul class="user-list" aria-label="Usuarios">
-            @for (user of facade.users(); track user.id) {
-              <li>
-                <button
-                  class="user-item"
-                  type="button"
-                  [class.active]="facade.selected()?.id === user.id"
-                  [attr.aria-pressed]="facade.selected()?.id === user.id"
-                  (click)="facade.selectUser(user)"
-                >
-                  <span class="user-name">{{ user.name }}</span>
-                  <span class="user-meta">{{ user.username }} · {{ roleText(user) }}</span>
-                </button>
-              </li>
+          @default {
+            @if (facade.usersState() === 'ready' && facade.users().length === 0) {
+              <p class="empty" role="status">{{ messages.noUsers }}</p>
             }
-          </ul>
+            <ul class="user-list" aria-label="Usuarios">
+              @for (user of facade.users(); track user.id) {
+                <li>
+                  <button
+                    class="user-item"
+                    type="button"
+                    [class.active]="facade.selected()?.id === user.id"
+                    [attr.aria-pressed]="facade.selected()?.id === user.id"
+                    (click)="facade.selectUser(user)"
+                  >
+                    <span class="user-name">{{ user.name }}</span>
+                    <span class="user-meta">{{ user.username }} · Seguridad NOVA</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
         }
-      }
+      </div>
     </section>
 
     <div class="scope">
-      <section class="card head" aria-live="polite">
-        <div>
-          <h2 class="section-title first">2. {{ summaryTitle() }}</h2>
-          <p class="sub">
-            @if (facade.selected(); as user) {
-              {{ user.username }} · Usuario existente en Seguridad NOVA
-            } @else {
-              {{ messages.selectUser }}
-            }
-          </p>
-        </div>
-        @if (facade.canAdminister()) {
-          <button
-            class="btn btn-primary"
-            type="button"
-            [disabled]="facade.saving()"
-            (click)="facade.beginSave()"
-          >
-            Guardar configuración
-          </button>
-        }
-      </section>
-
-      @if (facade.notice(); as text) {
-        <div class="stack">
-          <app-alert-message
-            [kind]="facade.uncertain() || text === messages.nothingToSave ? 'warning' : 'error'"
-            [message]="text"
-          />
-        </div>
-      }
-      @if (facade.integralAccess()) {
-        <p class="note stack">{{ messages.adminNote }}</p>
-      }
-      @if (!facade.canAdminister()) {
-        <p class="note stack">Solo consulta: tu rol no permite modificar el alcance.</p>
-      }
-
-      @if (facade.catalog(); as catalog) {
-        @if (facade.canAdminister()) {
-          <div class="stack">
-            <app-scope-form
-              [form]="facade.form()"
-              [catalog]="catalog"
-              [sites]="facade.sites()"
-              [errors]="facade.formErrors()"
-              [disabled]="!facade.selected()"
-              (businessChange)="facade.setBusiness($event)"
-              (siteChange)="facade.setSite($event)"
-              (typeToggle)="facade.toggleFormType($event)"
-              (startChange)="facade.setStart($event)"
-              (endChange)="facade.setEnd($event)"
-              (add)="facade.addToSummary()"
-            />
+      <section class="card scope-card" aria-labelledby="scope-title">
+        <header class="card-head scope-head" aria-live="polite">
+          <div class="scope-title-wrap">
+            <span class="step-badge" aria-hidden="true">2</span>
+            <div>
+              <h2 class="card-title" id="scope-title">{{ summaryTitle() }}</h2>
+              <p class="card-sub">
+                @if (facade.selected(); as user) {
+                  {{ user.username }} · Usuario existente en Seguridad NOVA
+                } @else {
+                  La configuración se habilitará al seleccionar un usuario.
+                }
+              </p>
+            </div>
           </div>
-        }
-      }
+          @if (facade.canAdminister()) {
+            <button
+              class="btn btn-primary"
+              type="button"
+              [disabled]="facade.saving()"
+              (click)="facade.beginSave()"
+            >
+              Guardar configuración
+            </button>
+          }
+        </header>
+        <div class="card-body">
+          @if (facade.notice(); as text) {
+            <div class="stack">
+              <app-alert-message
+                [kind]="facade.uncertain() || text === messages.nothingToSave ? 'warning' : 'error'"
+                [message]="text"
+              />
+            </div>
+          }
+          @if (facade.integralAccess()) {
+            <p class="note stack">{{ messages.adminNote }}</p>
+          }
+          @if (!facade.canAdminister()) {
+            <p class="note stack">Solo consulta: tu rol no permite modificar el alcance.</p>
+          }
+          @if (facade.catalog(); as catalog) {
+            @if (facade.canAdminister()) {
+              <app-scope-form
+                [form]="facade.form()"
+                [catalog]="catalog"
+                [sites]="facade.sites()"
+                [formTypes]="facade.formTypes()"
+                [summary]="facade.selectionSummary()"
+                [errors]="facade.formErrors()"
+                [disabled]="!facade.selected()"
+                (businessToggle)="facade.toggleBusiness($event)"
+                (siteToggle)="facade.toggleSite($event)"
+                (typeToggle)="facade.toggleFormType($event)"
+                (startChange)="facade.setStart($event)"
+                (endChange)="facade.setEnd($event)"
+                (add)="facade.addToSummary()"
+              />
+            }
+          }
+        </div>
+      </section>
 
       <section class="card summary" aria-labelledby="summary-title">
         <div class="summary-head">

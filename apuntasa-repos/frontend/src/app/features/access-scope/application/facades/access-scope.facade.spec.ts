@@ -55,10 +55,15 @@ describe('AccessScopeFacade', () => {
     await facade.init();
   });
 
-  /** Completa el formulario con una combinación válida para el Usuario seleccionado. */
-  const fill = (types: string[], start = '2026-09-01', end = '') => {
-    facade.setBusiness('b1');
-    facade.setSite('s1');
+  /** Completa el formulario: Negocio(s), Sede(s) y Tipo(s) con casillas, más la vigencia. */
+  const fill = (
+    types: string[],
+    start = '2026-09-01',
+    end = '',
+    scope: { businesses?: string[]; sites?: string[] } = {},
+  ) => {
+    for (const b of scope.businesses ?? ['b1']) facade.toggleBusiness(b);
+    for (const site of scope.sites ?? ['s1']) facade.toggleSite(site);
     for (const t of types) facade.toggleFormType(t);
     facade.setStart(start);
     facade.setEnd(end);
@@ -142,26 +147,60 @@ describe('AccessScopeFacade', () => {
     });
   });
 
-  describe('formulario', () => {
-    it('las Sedes ofrecidas son las del Negocio elegido', () => {
-      facade.setBusiness('b1');
-      expect(facade.sites().map((s) => s.label)).toEqual(['Callao', 'Chimbote']);
-      facade.setBusiness('b2');
-      expect(facade.sites().map((s) => s.label)).toEqual(['Pucusana']);
+  describe('formulario (casillas)', () => {
+    it('al elegir Negocios se ofrecen las Sedes de todos ellos', () => {
+      expect(facade.sites()).toEqual([]);
+      facade.toggleBusiness('b1');
+      expect(facade.sites().map((x) => x.label)).toEqual(['Callao', 'Chimbote']);
+      facade.toggleBusiness('b2');
+      expect(facade.sites().map((x) => x.label)).toEqual(['Callao', 'Chimbote', 'Pucusana']);
+      expect(facade.sites().find((x) => x.label === 'Pucusana')?.businessId).toBe('b2');
     });
 
-    it('cambiar de Negocio limpia la Sede elegida', () => {
-      facade.setBusiness('b1');
-      facade.setSite('s1');
-      facade.setBusiness('b2');
-      expect(facade.form().siteId).toBe('');
+    it('los Tipos se ofrecen solo cuando hay una Sede elegida', () => {
+      facade.toggleBusiness('b1');
+      expect(facade.formTypes()).toEqual([]);
+      facade.toggleSite('s1');
+      expect(facade.formTypes().map((t) => t.label)).toEqual(['CTP', 'CTQ', 'Pruebas']);
     });
 
-    it('permite varios Tipos', () => {
+    it('quitar un Negocio retira sus Sedes elegidas, y sin Sedes se limpian los Tipos', () => {
+      facade.toggleBusiness('b1');
+      facade.toggleBusiness('b2');
+      facade.toggleSite('s1');
+      facade.toggleSite('s3');
+      facade.toggleFormType('CTP');
+      facade.toggleBusiness('b2');
+      expect(facade.form().siteIds).toEqual(['s1']);
+      expect(facade.form().formTypeIds).toEqual(['CTP']);
+      facade.toggleBusiness('b1');
+      expect(facade.form().siteIds).toEqual([]);
+      expect(facade.form().formTypeIds).toEqual([]);
+    });
+
+    it('cada casilla se puede marcar y desmarcar', () => {
+      facade.toggleBusiness('b1');
+      facade.toggleBusiness('b1');
+      expect(facade.form().businessIds).toEqual([]);
+      facade.toggleBusiness('b1');
+      facade.toggleSite('s1');
       facade.toggleFormType('CTP');
       facade.toggleFormType('CTQ');
       facade.toggleFormType('CTP');
       expect(facade.form().formTypeIds).toEqual(['CTQ']);
+    });
+
+    it('el resumen de la selección lista lo elegido en cada nivel', () => {
+      facade.toggleBusiness('b1');
+      facade.toggleBusiness('b2');
+      facade.toggleSite('s1');
+      facade.toggleSite('s3');
+      facade.toggleFormType('CTP');
+      expect(facade.selectionSummary()).toEqual({
+        businesses: ['HyAP', 'Omega'],
+        sites: ['Callao', 'Pucusana'],
+        formTypes: ['CTP'],
+      });
     });
   });
 
@@ -192,20 +231,20 @@ describe('AccessScopeFacade', () => {
   describe('agregar al resumen', () => {
     beforeEach(() => facade.selectUser(USER_OPERATOR));
 
-    it('una combinación incompleta se señala (MSG-044)', () => {
-      facade.setBusiness('b1');
-      facade.setStart('2026-09-01');
+    it('un Negocio elegido sin ninguna de sus Sedes se señala, no se ignora (MSG-044)', () => {
+      fill(['CTQ'], '2026-09-01', '', { businesses: ['b1', 'b2'], sites: ['s1'] });
       expect(facade.addToSummary()).toBe(false);
       expect(facade.formErrors().combination).toBe(MSG.combinationIncomplete);
+      expect(facade.dirty()).toBe(false);
     });
 
-    it('una Sede de otro Negocio se rechaza (MSG-072)', () => {
-      facade.setBusiness('b2');
-      facade.setSite('s1');
-      facade.toggleFormType('CTQ');
+    it('sin Tipo o sin Sede elegidos la combinación está incompleta (MSG-044)', () => {
+      facade.toggleBusiness('b1');
       facade.setStart('2026-09-01');
       expect(facade.addToSummary()).toBe(false);
-      expect(facade.formErrors().combination).toBe(MSG.combinationMismatch);
+      facade.toggleSite('s1');
+      expect(facade.addToSummary()).toBe(false);
+      expect(facade.formErrors().combination).toBe(MSG.combinationIncomplete);
     });
 
     it('sin Fecha Inicio se señala bajo ese campo (MSG-073)', () => {
@@ -249,8 +288,8 @@ describe('AccessScopeFacade', () => {
       fill(['CTQ'], '2026-09-01', '2026-12-31');
       facade.addToSummary();
       expect(facade.form()).toMatchObject({
-        businessId: 'b1',
-        siteId: 's1',
+        businessIds: ['b1'],
+        siteIds: ['s1'],
         formTypeIds: [],
         start: '',
         end: '',

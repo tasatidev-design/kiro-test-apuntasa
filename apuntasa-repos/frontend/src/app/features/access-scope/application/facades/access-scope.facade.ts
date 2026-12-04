@@ -31,13 +31,29 @@ import {
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
-/** Datos del formulario «Alcance de información». Varios Tipos generan una fila por Tipo. */
+/**
+ * Datos del formulario «Alcance de información»: casillas de Negocio, Planta/Sede y Tipo de
+ * Formulario (selección múltiple) y la vigencia. Cada Sede elegida con cada Tipo elegido genera una
+ * asignación explícita en el resumen antes de confirmar.
+ */
 export interface ScopeForm {
-  readonly businessId: string;
-  readonly siteId: string;
+  readonly businessIds: readonly string[];
+  readonly siteIds: readonly string[];
   readonly formTypeIds: readonly string[];
   readonly start: string;
   readonly end: string;
+}
+
+/** Sede ofrecida, con el Negocio al que pertenece. */
+export interface SiteOption extends Option {
+  readonly businessId: string;
+}
+
+/** Texto del «Resumen del alcance seleccionado». */
+export interface SelectionSummary {
+  readonly businesses: readonly string[];
+  readonly sites: readonly string[];
+  readonly formTypes: readonly string[];
 }
 
 /** Errores bajo cada campo del formulario. */
@@ -67,7 +83,10 @@ export interface ScopeRow {
   readonly existing: boolean;
 }
 
-const EMPTY_FORM: ScopeForm = { businessId: '', siteId: '', formTypeIds: [], start: '', end: '' };
+const EMPTY_FORM: ScopeForm = { businessIds: [], siteIds: [], formTypeIds: [], start: '', end: '' };
+
+const toggled = (list: readonly string[], id: string): string[] =>
+  list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
 let sequence = 0;
 const nextTempId = (): string => `new:${++sequence}`;
@@ -129,10 +148,28 @@ export class AccessScopeFacade {
   readonly uncertain = this._uncertain.asReadonly();
   readonly canAdminister = computed(() => this.user.can('ALCANCES_ADMINISTRAR'));
 
-  /** Sedes del Negocio elegido (config_negocios_sedes). */
-  readonly sites = computed<readonly Option[]>(
-    () => this._catalog()?.businesses.find((b) => b.id === this._form().businessId)?.sites ?? [],
+  /** Sedes de los Negocios elegidos (config_negocios_sedes). */
+  readonly sites = computed<readonly SiteOption[]>(() => {
+    const chosen = this._form().businessIds;
+    return (this._catalog()?.businesses ?? [])
+      .filter((b) => chosen.includes(b.id))
+      .flatMap((b) => b.sites.map((site) => ({ ...site, businessId: b.id })));
+  });
+  /** Los Tipos se ofrecen una vez elegida al menos una Sede. */
+  readonly formTypes = computed<readonly Option[]>(() =>
+    this._form().siteIds.length > 0 ? (this._catalog()?.formTypes ?? []) : [],
   );
+  readonly selectionSummary = computed<SelectionSummary>(() => {
+    const form = this._form();
+    const catalog = this._catalog();
+    const label = (list: readonly Option[], ids: readonly string[]): string[] =>
+      list.filter((o) => ids.includes(o.id)).map((o) => o.label);
+    return {
+      businesses: label(catalog?.businesses ?? [], form.businessIds),
+      sites: label(this.sites(), form.siteIds),
+      formTypes: label(catalog?.formTypes ?? [], form.formTypeIds),
+    };
+  });
   readonly pendingCount = computed(
     () => this._created().length + Object.keys(this._modified()).length,
   );
@@ -238,24 +275,18 @@ export class AccessScopeFacade {
 
   // ---------- Formulario «Alcance de información» ----------
 
-  setBusiness(businessId: string): void {
-    // Otro Negocio tiene otras Sedes: la Sede elegida deja de ser válida.
-    this._form.update((f) => ({ ...f, businessId, siteId: '' }));
+  toggleBusiness(id: string): void {
+    this._form.update((f) => this.normalize({ ...f, businessIds: toggled(f.businessIds, id) }));
     this.clearFormErrors('combination', 'period');
   }
 
-  setSite(siteId: string): void {
-    this._form.update((f) => ({ ...f, siteId }));
+  toggleSite(id: string): void {
+    this._form.update((f) => this.normalize({ ...f, siteIds: toggled(f.siteIds, id) }));
     this.clearFormErrors('combination', 'period');
   }
 
   toggleFormType(id: string): void {
-    this._form.update((f) => ({
-      ...f,
-      formTypeIds: f.formTypeIds.includes(id)
-        ? f.formTypeIds.filter((t) => t !== id)
-        : [...f.formTypeIds, id],
-    }));
+    this._form.update((f) => ({ ...f, formTypeIds: toggled(f.formTypeIds, id) }));
     this.clearFormErrors('combination', 'period');
   }
 
@@ -270,8 +301,9 @@ export class AccessScopeFacade {
   }
 
   /**
-   * Agrega al resumen una fila por cada Tipo elegido; nada se confirma todavía. Es todo o nada:
-   * si alguna combinación no es válida, no se agrega ninguna.
+   * Agrega al resumen una fila por cada Sede y cada Tipo elegidos; nada se confirma todavía. Cada
+   * fila es una combinación completa y visible. Es todo o nada: si algo no es válido, no se agrega
+   * ninguna.
    */
   addToSummary(): boolean {
     if (!this.canAdminister()) return this.failForm({ combination: MSG.noPermission });
@@ -279,28 +311,45 @@ export class AccessScopeFacade {
     const form = this._form();
     const catalog = this._catalog();
     if (!catalog) return this.failForm({ combination: MSG.catalogFailed });
+
+    // Cada Sede elegida pertenece a un único Negocio; el par lo da el catálogo, no la selección.
+    const chosen = catalog.businesses.filter((b) => form.businessIds.includes(b.id));
+    const pairs = chosen.flatMap((b) =>
+      b.sites
+        .filter((s) => form.siteIds.includes(s.id))
+        .map((s) => ({ businessId: b.id, siteId: s.id })),
+    );
+    const incomplete =
+      chosen.length === 0 ||
+      pairs.length === 0 ||
+      form.formTypeIds.length === 0 ||
+      // Un Negocio elegido sin ninguna de sus Sedes no aportaría nada: se señala, no se ignora.
+      chosen.some((b) => !pairs.some((p) => p.businessId === b.id));
+    if (incomplete) return this.failForm({ combination: messageFor('COMBINATION_INCOMPLETE') });
+
     const end = form.end || null;
-    const drafts: NewAssignment[] = (form.formTypeIds.length > 0 ? form.formTypeIds : ['']).map(
-      (formTypeId) => ({
+    const drafts: NewAssignment[] = pairs.flatMap((pair) =>
+      form.formTypeIds.map((formTypeId) => ({
         tempId: nextTempId(),
-        businessId: form.businessId,
-        siteId: form.siteId,
+        ...pair,
         formTypeId,
         start: form.start,
         end,
-      }),
+      })),
     );
-
-    const combination = validateCombination(drafts[0] as NewAssignment, catalog);
-    if (combination) return this.failForm({ combination: messageFor(combination) });
+    const invalid = drafts
+      .map((d) => validateCombination(d, catalog))
+      .find((code) => code !== null);
+    if (invalid) return this.failForm({ combination: messageFor(invalid) });
     const period = validatePeriod(form.start, end);
     if (period === 'START_REQUIRED') return this.failForm({ start: messageFor(period) });
     if (period) return this.failForm({ end: messageFor(period) });
 
-    const existing = this.currentPeriods();
     const taken: NewAssignment[] = [];
     for (const draft of drafts) {
-      if (hasOverlap(draft, [...existing, ...taken.map((t) => this.asAssignment(t))])) {
+      if (
+        hasOverlap(draft, [...this.currentPeriods(), ...taken.map((t) => this.asAssignment(t))])
+      ) {
         return this.failForm({ period: MSG.overlap });
       }
       taken.push(draft);
@@ -506,6 +555,20 @@ export class AccessScopeFacade {
     }
     this._rowErrors.set(errors);
     this._notice.set(MSG.saveRejected);
+  }
+
+  /**
+   * Mantiene la selección coherente: solo hay Sedes de los Negocios elegidos y, sin Sedes, no hay
+   * Tipos elegidos.
+   */
+  private normalize(form: ScopeForm): ScopeForm {
+    const allowed = new Set(
+      (this._catalog()?.businesses ?? [])
+        .filter((b) => form.businessIds.includes(b.id))
+        .flatMap((b) => b.sites.map((site) => site.id)),
+    );
+    const siteIds = form.siteIds.filter((id) => allowed.has(id));
+    return { ...form, siteIds, formTypeIds: siteIds.length > 0 ? form.formTypeIds : [] };
   }
 
   private failForm(errors: FormErrors): false {

@@ -23,7 +23,7 @@ features/access-scope/
     └── components/                         # scope-form, scope-summary
 ```
 
-- **Una asignación es una combinación completa.** El modelo no tiene listas de Negocios, Sedes y Tipos por separado: cada `Assignment` es una terna con vigencia. Elegir varios Tipos en el formulario genera varias filas explícitas, que el Administrador ve antes de confirmar. Así no puede aparecer un cruce implícito (CA-014).
+- **Una asignación es una combinación completa.** El modelo no tiene listas de Negocios, Sedes y Tipos por separado: cada `Assignment` es una terna con vigencia. El formulario usa casillas múltiples como el demo (`ScopeForm` = `businessIds`, `siteIds`, `formTypeIds`, vigencia). `normalize` mantiene la jerarquía: desmarcar un Negocio quita sus Sedes y, sin Sedes, se limpian los Tipos. Al agregar, cada Sede se empareja con su Negocio del catálogo y se expande por Tipo en filas explícitas que el Administrador ve antes de confirmar. Un Negocio marcado sin Sedes se rechaza con MSG-044 y no hay cruces Negocio × Sede (CA-014).
 - **Dos clases de cambio.** `created` (filas nuevas) y `modified` (cierre o corrección de una vigencia existente, con motivo). Nada se elimina.
 - **Todo o nada y revalidación.** `applyScopeChanges` repite en el servidor las reglas de pantalla sobre el resultado, incluidas las superposiciones entre filas del mismo guardado. Con una sola violación no se confirma nada y cada fila recibe su motivo.
 - **Superposición.** `periodsOverlap` compara períodos inclusivos y trata un Fin vacío como sin término. Solo cuenta dentro de la misma combinación del mismo Usuario.

@@ -1,66 +1,155 @@
 :host {
   display: block;
 }
-.scope-form {
-  padding: 16px;
+.scope-help {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dbe4ec;
+  border-radius: 7px;
+  background: #f6f9fb;
+  font-size: 10px;
+  color: var(--nova-muted, #42474f);
 }
-.section-title.first {
-  margin-top: 0;
+.scope-help strong {
+  color: var(--primary-container);
+  white-space: nowrap;
 }
-.help {
-  margin: -4px 0 12px;
-  font-size: 11px;
-  color: var(--nova-muted);
+.scope-help span {
+  line-height: 1.45;
 }
-.grid {
+.note {
+  margin: 0 0 14px;
+}
+.hierarchy {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
 }
-.types {
-  margin: 14px 0 0;
-  padding: 12px;
-  border: 1px solid var(--nova-border);
-  border-radius: 6px;
-  min-width: 0;
-}
-.types.invalid {
+.hierarchy.invalid .multi {
   border-color: var(--error);
 }
-.types legend {
-  padding: 0 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--nova-deep);
+.multi {
+  min-width: 0;
+  min-height: 145px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--nova-border);
+  border-radius: 6px;
+  background: #fff;
 }
-.type-options {
+.multi:disabled {
+  background: #fbfbfd;
+}
+/* El título va dentro del recuadro, como en el demo (no sobre el borde del fieldset). */
+.multi-title {
+  float: left;
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary-container);
 }
-.type-check {
-  display: inline-flex;
+.multi-title + * {
+  clear: both;
+}
+.num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #edf3f8;
+  font-size: 9px;
+  color: var(--primary-container);
+}
+.check {
+  display: flex;
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--nova-border);
-  border-radius: 999px;
-  background: #fff;
-  font-size: 12px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  font-size: 11px;
   cursor: pointer;
 }
-.type-check input {
+.check:hover {
+  background: #f7f7fa;
+}
+.check input {
   width: 16px;
   height: 16px;
   min-height: 0;
+  accent-color: var(--primary-container);
+}
+.empty {
+  margin: 0;
+  padding: 6px;
+  font-size: 11px;
+  color: var(--nova-muted);
+}
+.combination-error {
+  margin: 8px 0 0;
+}
+.path-preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--nova-border);
+  border-radius: 6px;
+  background: #fbfcfd;
+}
+.path-title {
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary-container);
+}
+.path-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.tag {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #edf3f8;
+  color: var(--primary-container);
+  font-size: 9px;
+}
+.arrow {
+  color: #8a9199;
+}
+.validity {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--nova-soft);
+}
+.validity-title {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary-container);
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  gap: 12px;
+  align-items: start;
 }
 .period-error {
   margin-top: 10px;
 }
 .hint {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 11px;
   color: var(--nova-muted);
 }
@@ -68,20 +157,19 @@
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--nova-soft);
 }
-@media (max-width: 1199px) {
-  .grid {
+@media (max-width: 899px) {
+  .hierarchy {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .check {
+    min-height: 44px;
   }
 }
 @media (max-width: 599px) {
-  .grid {
+  .hierarchy,
+  .dates {
     grid-template-columns: 1fr;
-  }
-  .type-check {
-    min-height: 44px;
   }
   .actions .btn {
     flex: 1 1 auto;

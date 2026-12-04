@@ -45,17 +45,27 @@ describe('AccessScopeComponent', () => {
     await settle(() => expect(user(name).classList.contains('active')).toBe(true));
     await settle(() => expect(el().textContent).not.toContain('Cargando asignaciones'));
   };
-  const selectByLabel = (label: string): HTMLSelectElement => {
-    const field = all('app-select-field').find((f) =>
-      f.querySelector('label')?.textContent?.includes(label),
+  const group = (title: string): HTMLFieldSetElement =>
+    all<HTMLFieldSetElement>('fieldset.multi').find((f) =>
+      f.querySelector('legend')?.textContent?.includes(title),
+    ) as HTMLFieldSetElement;
+  const options = (title: string): string[] =>
+    Array.from(group(title).querySelectorAll('label.check')).map(
+      (l) => l.textContent?.trim() ?? '',
     );
-    return field?.querySelector('select') as HTMLSelectElement;
-  };
-  const choose = (select: HTMLSelectElement, value: string): void => {
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
+  const check = (title: string, label: string): void => {
+    const input = Array.from(group(title).querySelectorAll('label.check'))
+      .find((l) => l.textContent?.trim() === label)
+      ?.querySelector('input') as HTMLInputElement;
+    input.click();
     fixture.detectChanges();
   };
+  const isChecked = (title: string, label: string): boolean =>
+    (
+      Array.from(group(title).querySelectorAll('label.check'))
+        .find((l) => l.textContent?.trim() === label)
+        ?.querySelector('input') as HTMLInputElement
+    ).checked;
   const date = (label: string, value: string, scope: ParentNode = el()): void => {
     const field = Array.from(scope.querySelectorAll('app-date-field')).find((f) =>
       f.querySelector('label')?.textContent?.includes(label),
@@ -65,18 +75,16 @@ describe('AccessScopeComponent', () => {
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   };
-  const type = (label: string): void => {
-    all<HTMLLabelElement>('.type-check')
-      .find((l) => l.textContent?.trim() === label)
-      ?.querySelector('input')
-      ?.click();
-    fixture.detectChanges();
-  };
-  const fillForm = (types: string[], start: string, end = ''): void => {
-    choose(selectByLabel('Negocio'), 'b1');
-    choose(selectByLabel('Planta/Sede'), 's1');
-    for (const t of types) type(t);
-    date('Fecha Inicio', start);
+  const fillForm = (
+    types: string[],
+    start: string,
+    end = '',
+    pick: { businesses: string[]; sites: string[] } = { businesses: ['HyAP'], sites: ['Callao'] },
+  ): void => {
+    for (const business of pick.businesses) check('Negocio', business);
+    for (const site of pick.sites) check('Planta/Sede', site);
+    for (const t of types) check('Tipo de Formulario', t);
+    if (start) date('Fecha Inicio', start);
     if (end) date('Fecha Fin', end);
   };
   const rows = (): string[] =>
@@ -121,7 +129,7 @@ describe('AccessScopeComponent', () => {
   describe('Administrador', () => {
     beforeEach(() => create());
 
-    it('explica la frontera funcional y la jerarquía Negocio → Sede → Tipo', () => {
+    it('explica la frontera funcional y la jerarquía Negocio → Sede → Tipo, como el demo', () => {
       expect(el().textContent).toContain('Seguridad NOVA determina qué acciones');
       expect(el().textContent).toContain(
         'no crea ni administra Roles, Perfiles, Permisos o Usuarios',
@@ -129,11 +137,34 @@ describe('AccessScopeComponent', () => {
       expect(el().querySelector('.chain')?.textContent?.replace(/\s+/g, ' ')).toContain(
         'Negocio→Planta/Sede→Tipo de Formulario',
       );
+      expect(el().textContent).toContain('Catálogo transversal');
+      expect(el().textContent).toContain('Resumen del alcance seleccionado');
     });
 
-    it('lista los Usuarios con su rol y los filtra al escribir', async () => {
+    it('presenta Negocio, Planta/Sede y Tipo de Formulario como tres columnas de casillas', () => {
+      const titles = all('fieldset.multi legend').map((l) =>
+        l.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      expect(titles).toEqual(['1 Negocio', '2 Planta/Sede', '3 Tipo de Formulario']);
+      expect(options('Negocio')).toEqual(['HyAP', 'Omega']);
+      expect(all('fieldset.multi input[type="checkbox"]')).toHaveLength(2);
+      expect(all('fieldset.multi select')).toHaveLength(0);
+    });
+
+    it('la vigencia va en un bloque aparte, debajo de las tres columnas', () => {
+      const validity = el().querySelector('.validity') as HTMLElement;
+      expect(validity.textContent).toContain('Vigencia del alcance');
+      expect(validity.querySelectorAll('app-date-field')).toHaveLength(2);
+      expect(el().querySelector('.hierarchy app-date-field')).toBeNull();
+      const columns = el().querySelector('.hierarchy') as HTMLElement;
+      expect(
+        columns.compareDocumentPosition(validity) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('lista los Usuarios como en el demo y los filtra al escribir', async () => {
       expect(all('.user-item')).toHaveLength(3);
-      expect(user('Karem').textContent).toContain('Administrador');
+      expect(user('Karem').textContent).toContain('Seguridad NOVA');
       const input = el().querySelector<HTMLInputElement>('#user-search') as HTMLInputElement;
       input.value = 'operador';
       input.dispatchEvent(new Event('input'));
@@ -141,7 +172,9 @@ describe('AccessScopeComponent', () => {
     });
 
     it('sin Usuario la configuración no está habilitada', () => {
-      expect(selectByLabel('Negocio').disabled).toBe(true);
+      expect(group('Negocio').disabled).toBe(true);
+      expect(group('Planta/Sede').disabled).toBe(true);
+      expect(group('Tipo de Formulario').disabled).toBe(true);
       expect(button('Agregar al resumen').disabled).toBe(true);
       expect(el().textContent).toContain(MSG.selectUser);
     });
@@ -162,7 +195,7 @@ describe('AccessScopeComponent', () => {
         'HyAP|Callao|CTP|01/01/2026 — Sin fin|Vigente',
         'HyAP|Callao|CTQ|01/06/2025 — 31/03/2026|Vencida',
       ]);
-      expect(selectByLabel('Negocio').disabled).toBe(false);
+      expect(group('Negocio').disabled).toBe(false);
     });
 
     it('otro Usuario no hereda las asignaciones del anterior (CA-004)', async () => {
@@ -177,24 +210,60 @@ describe('AccessScopeComponent', () => {
       expect(el().textContent).toContain(MSG.adminNote);
     });
 
-    it('la Sede ofrecida depende del Negocio y cambiar de Negocio la limpia', async () => {
+    it('las Sedes salen de los Negocios marcados y los Tipos solo aparecen tras marcar una Sede', async () => {
       await pickUser('Operador');
-      choose(selectByLabel('Negocio'), 'b1');
-      expect(
-        Array.from(selectByLabel('Planta/Sede').options).map((o) => o.textContent?.trim()),
-      ).toEqual(['Seleccione', 'Callao', 'Chimbote']);
-      choose(selectByLabel('Planta/Sede'), 's1');
-      choose(selectByLabel('Negocio'), 'b2');
-      expect(selectByLabel('Planta/Sede').value).toBe('');
+      expect(options('Planta/Sede')).toEqual([]);
+      expect(group('Planta/Sede').textContent).toContain('Seleccione un Negocio.');
+      check('Negocio', 'HyAP');
+      expect(options('Planta/Sede')).toEqual(['Callao', 'Chimbote']);
+      expect(options('Tipo de Formulario')).toEqual([]);
+      expect(group('Tipo de Formulario').textContent).toContain('Seleccione una Planta/Sede.');
+      check('Planta/Sede', 'Callao');
+      expect(options('Tipo de Formulario')).toEqual(['CTP', 'CTQ', 'Pruebas']);
+      check('Negocio', 'Omega');
+      expect(options('Planta/Sede')).toEqual(['Callao', 'Chimbote', 'Pucusana']);
     });
 
-    it('agregar con la combinación incompleta señala los Tipos (MSG-044)', async () => {
+    it('al desmarcar un Negocio se quitan sus Sedes y, sin Sedes, se limpian los Tipos', async () => {
       await pickUser('Operador');
-      choose(selectByLabel('Negocio'), 'b1');
-      date('Fecha Inicio', '2026-09-01');
+      check('Negocio', 'HyAP');
+      check('Planta/Sede', 'Callao');
+      check('Tipo de Formulario', 'CTQ');
+      expect(isChecked('Tipo de Formulario', 'CTQ')).toBe(true);
+      check('Negocio', 'HyAP');
+      expect(options('Planta/Sede')).toEqual([]);
+      expect(options('Tipo de Formulario')).toEqual([]);
+      check('Negocio', 'HyAP');
+      check('Planta/Sede', 'Callao');
+      expect(isChecked('Tipo de Formulario', 'CTQ')).toBe(false);
+    });
+
+    it('el resumen del alcance seleccionado refleja las casillas marcadas', async () => {
+      await pickUser('Operador');
+      check('Negocio', 'HyAP');
+      check('Planta/Sede', 'Callao');
+      check('Tipo de Formulario', 'CTQ');
+      const path = el().querySelector('.path-preview')?.textContent?.replace(/\s+/g, ' ');
+      expect(path).toContain('Negocio: HyAP');
+      expect(path).toContain('Planta/Sede: Callao');
+      expect(path).toContain('Tipo de Formulario: CTQ');
+    });
+
+    it('agregar sin Tipo de Formulario señala la combinación incompleta (MSG-044)', async () => {
+      await pickUser('Operador');
+      fillForm([], '2026-09-01');
       button('Agregar al resumen').click();
       fixture.detectChanges();
-      expect(el().textContent).toContain(MSG.combinationIncomplete);
+      expect(el().querySelector('.combination-error')?.textContent).toBe(MSG.combinationIncomplete);
+    });
+
+    it('un Negocio marcado sin ninguna de sus Sedes es combinación incompleta (MSG-044)', async () => {
+      await pickUser('Operador');
+      fillForm(['CTQ'], '2026-09-01', '', { businesses: ['HyAP', 'Omega'], sites: ['Callao'] });
+      button('Agregar al resumen').click();
+      fixture.detectChanges();
+      expect(el().querySelector('.combination-error')?.textContent).toBe(MSG.combinationIncomplete);
+      expect(el().textContent).toContain('Sin cambios pendientes.');
     });
 
     it('sin Fecha Inicio (MSG-073) y con Fin anterior (MSG-045) se señala bajo el campo', async () => {
@@ -230,6 +299,37 @@ describe('AccessScopeComponent', () => {
       ]);
       expect(el().textContent).toContain('2 cambio(s) sin guardar.');
       expect(repo.saves).toHaveLength(0);
+    });
+
+    it('varias Sedes y Tipos generan una fila explícita por Sede × Tipo, cada Sede con su Negocio', async () => {
+      await pickUser('Supervisor');
+      fillForm(['CTQ', 'Pruebas'], '2026-09-01', '', {
+        businesses: ['HyAP', 'Omega'],
+        sites: ['Callao', 'Pucusana'],
+      });
+      button('Agregar al resumen').click();
+      fixture.detectChanges();
+      const added = rows().filter((r) => r.endsWith('Nuevo'));
+      expect(added.sort()).toEqual([
+        'HyAP|Callao|CTQ|01/09/2026 — Sin fin|VigenteNuevo',
+        'HyAP|Callao|Pruebas|01/09/2026 — Sin fin|VigenteNuevo',
+        'Omega|Pucusana|CTQ|01/09/2026 — Sin fin|VigenteNuevo',
+        'Omega|Pucusana|Pruebas|01/09/2026 — Sin fin|VigenteNuevo',
+      ]);
+      expect(el().textContent).toContain('4 cambio(s) sin guardar.');
+      expect(
+        rows().some((r) => r.startsWith('HyAP|Pucusana') || r.startsWith('Omega|Callao')),
+      ).toBe(false);
+    });
+
+    it('tras agregar, conserva Negocio y Sede y limpia Tipos y fechas para la siguiente carga', async () => {
+      await pickUser('Operador');
+      fillForm(['CTQ'], '2026-09-01');
+      button('Agregar al resumen').click();
+      fixture.detectChanges();
+      expect(isChecked('Negocio', 'HyAP')).toBe(true);
+      expect(isChecked('Planta/Sede', 'Callao')).toBe(true);
+      expect(isChecked('Tipo de Formulario', 'CTQ')).toBe(false);
     });
 
     it('una fila nueva se puede quitar', async () => {
